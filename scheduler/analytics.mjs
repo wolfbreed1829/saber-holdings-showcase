@@ -4,6 +4,15 @@ const hour = 3_600_000;
 const day = 24 * hour;
 const alaskaOffset = 9 * hour;
 const iso = time => new Date(time).toISOString();
+const daysPerWindow = { today: 1, week: 7, month: 30, year: 365 };
+
+export function intakeWindow(key, now) {
+  if (!Object.hasOwn(daysPerWindow, key)) return null;
+  const days = daysPerWindow[key];
+  const midnight = Math.floor((now - alaskaOffset) / day) * day + alaskaOffset;
+  const start = midnight - (days - 1) * day;
+  return { start, end: now, previousStart: start - days * day, previousEnd: now - days * day };
+}
 
 function bucketKey(time, unit) {
   const local = time - alaskaOffset;
@@ -49,18 +58,20 @@ export function createAnalytics(db) {
     WHERE r.createdAt >= ? AND r.createdAt <= ? GROUP BY receivedHour, r.status, reviewStage
     UNION ALL SELECT NULL, NULL, NULL, count(*) FROM requests WHERE createdAt < ?
   `);
+  const compare = db.prepare('SELECT count(*) AS total FROM requests WHERE createdAt >= ? AND createdAt <= ?');
   return function overview(now) {
-    const midnight = Math.floor((now - alaskaOffset) / day) * day + alaskaOffset;
-    const yearStart = midnight - 364 * day;
-    const periods = {
-      today: period(midnight, now, 'hour'),
-      week: period(midnight - 6 * day, now, 'day'),
-      month: period(midnight - 29 * day, now, 'day'),
-      year: period(yearStart, now, 'month')
-    };
+    const periods = Object.create(null);
+    for (const [key, unit] of Object.entries({ today: 'hour', week: 'day', month: 'day', year: 'month' })) {
+      const window = intakeWindow(key, now);
+      const range = period(window.start, now, unit);
+      const start = iso(window.previousStart), end = iso(window.previousEnd);
+      range.result.previous = { start, end, total: compare.get(start, end).total };
+      periods[key] = range;
+    }
+    const yearStart = periods.year.result.start;
     const all = Object.values(periods);
     let allTimeTotal = 0;
-    for (const { receivedHour, status, reviewStage, amount } of counts.all(iso(yearStart), iso(now), iso(yearStart))) {
+    for (const { receivedHour, status, reviewStage, amount } of counts.all(yearStart, iso(now), yearStart)) {
       allTimeTotal += amount;
       if (receivedHour === null) continue;
       const time = Date.parse(receivedHour + ':00:00.000Z');

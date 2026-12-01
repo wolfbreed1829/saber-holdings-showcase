@@ -8,7 +8,11 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
 const statusLabels = new Map([['requested', 'Requested'], ['confirmed', 'Confirmed'], ['cancelled', 'Cancelled']]);
 const months = ['previous', 'next', 'refresh'];
 
-let month = new Date(Date.now() - 9 * 3600000).toISOString().slice(0, 7);
+const initialQuery = new URLSearchParams(location.search);
+const linkedMonth = initialQuery.get('month');
+let month = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(linkedMonth) ? linkedMonth : new Date(Date.now() - 9 * 3600000).toISOString().slice(0, 7);
+let linkedRequest = initialQuery.get('request');
+byId('login').href = '/.auth/login/aad?' + new URLSearchParams({ post_login_redirect_uri: location.pathname + location.search });
 let requests = [];
 let cancelTarget = null;
 let activeRequest = null;
@@ -104,6 +108,8 @@ function contactLine(item) {
 
 function requestRow(item) {
   const row = element('li', '', 'request');
+  row.id = 'call-' + item.id;
+  row.tabIndex = -1;
   const date = new Date(item.start);
   const time = element('time', '');
   time.dateTime = item.start;
@@ -173,6 +179,10 @@ async function loadRequests(announcement = '') {
     requests = data.requests;
     displayRequests();
     notice(announcement);
+    if (linkedRequest) {
+      byId('call-' + linkedRequest)?.focus();
+      linkedRequest = null;
+    }
   } catch {
     if (controller.signal.aborted) return;
     clearRows();
@@ -245,6 +255,9 @@ function moveMonth(delta) {
   const date = new Date(month + '-15T12:00:00Z');
   date.setUTCMonth(date.getUTCMonth() + delta);
   month = date.toISOString().slice(0, 7);
+  linkedRequest = null;
+  history.replaceState(null, '', location.pathname + '?' + new URLSearchParams({ month }));
+  byId('login').href = '/.auth/login/aad?' + new URLSearchParams({ post_login_redirect_uri: location.pathname + location.search });
   void loadRequests();
 }
 

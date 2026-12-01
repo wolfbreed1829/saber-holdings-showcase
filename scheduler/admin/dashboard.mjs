@@ -1,6 +1,5 @@
 const byId = id => document.getElementById(id);
 const windows = { today: 'today', week: 'the past 7 days', month: 'the past 30 days', year: 'the past 365 days' };
-const stageLabels = { new: 'New', review: 'In review', discovery: 'Discovery', partnership: 'Partnership review', closed: 'Closed' };
 const formatNumber = new Intl.NumberFormat('en-US');
 const compactNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const format = options => new Intl.DateTimeFormat('en-US', { timeZone: 'Etc/GMT+9', ...options });
@@ -12,7 +11,6 @@ const monthShort = format({ month: 'short' });
 const hour = format({ hour: 'numeric' });
 const periods = [...document.querySelectorAll('[data-period]')];
 const plot = byId('trend-svg');
-const slice = byId('pipeline-svg');
 const analytics = byId('analytics');
 const refresh = byId('refresh');
 const notice = byId('notice');
@@ -23,12 +21,12 @@ let pending = false;
 function validResponse(data) {
   const isCount = n => Number.isSafeInteger(n) && n >= 0;
   const isDate = s => typeof s === 'string' && Number.isFinite(Date.parse(s));
-  if (!data || !isDate(data.now)) return false;
+  if (!data || !isDate(data.now) || !['overdue', 'awaiting', 'today'].every(key => isCount(data.attention?.[key]))) return false;
+  if (!Array.isArray(data.planning?.decisions) || !isCount(data.planning.awaitingCount) || !data.planning.capacity) return false;
   return Object.keys(windows).every(key => {
     const p = data.periods?.[key];
     if (!p || !isCount(p.total) || !isDate(p.start) || !isDate(p.end)) return false;
-    if (!Object.keys(stageLabels).every(stage => isCount(p.stageCounts?.[stage]))) return false;
-    if (Object.keys(stageLabels).reduce((n, k) => n + p.stageCounts[k], 0) !== p.total) return false;
+    if (!isCount(p.previous?.total) || !isDate(p.previous.start) || !isDate(p.previous.end)) return false;
     return Array.isArray(p.series) && p.series.length > 0 &&
       p.series.every(bucket => bucket && isDate(bucket.start) && isDate(bucket.end) && isCount(bucket.total)) &&
       p.series.reduce((n, bucket) => n + bucket.total, 0) === p.total;
@@ -99,37 +97,42 @@ function renderTrend() {
   byId('trend-empty').hidden = p.total !== 0;
 }
 
-function renderPipeline(p) {
-  const base = { cx: 80, cy: 80, r: 67, pathLength: 100 };
-  const arcs = [svgNode('circle', { ...base, class: 'ring-track' })];
-  const legend = document.createDocumentFragment();
-  let offset = 0;
-  for (const [stage, label] of Object.entries(stageLabels)) {
-    const count = p.stageCounts[stage];
-    const share = p.total ? 100 * count / p.total : 0;
-    if (count) {
-      arcs.push(svgNode('circle', { ...base, class: stage, 'stroke-dasharray': share + ' ' + (100 - share),
-        'stroke-dashoffset': -offset, transform: 'rotate(-90 80 80)' }));
-      offset += share;
-    }
-    const row = document.createElement('div');
-    row.className = stage;
-    const term = document.createElement('dt');
-    term.textContent = label;
-    const value = document.createElement('dd');
-    value.textContent = formatNumber.format(count);
-    if (p.total) {
-      const percent = document.createElement('span');
-      percent.textContent = ' (' + (share > 0 && share < 1 ? '<1' : Math.round(share)) + '%)';
-      value.append(percent);
-    }
-    row.append(term, value);
-    legend.append(row);
+const weeks = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+
+function renderExecutiveSummary() {
+  const { planning, attention } = result;
+  for (const key of ['overdue', 'awaiting', 'today']) {
+    byId(key + '-count').textContent = formatNumber.format(attention[key]);
   }
-  slice.replaceChildren(...arcs);
-  byId('stage-key').replaceChildren(legend);
-  byId('ring-count').textContent = p.total > 999999 ? compactNumber.format(p.total) : formatNumber.format(p.total);
-  byId('ring-unit').textContent = p.total === 1 ? 'signup' : 'signups';
+  byId('decision-count').textContent = formatNumber.format(planning.awaitingCount);
+  byId('decision-count').setAttribute('aria-label', formatNumber.format(planning.awaitingCount) + ' partnerships awaiting a decision');
+  const list = document.createDocumentFragment();
+  for (const opportunity of planning.decisions.slice(0, 3)) {
+    const row = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = '/admin/planning/opportunity/?' + new URLSearchParams({ id: opportunity.id });
+    link.textContent = opportunity.companyName || opportunity.name;
+    const reason = document.createElement('span');
+    reason.textContent = opportunity.decision;
+    row.append(link, reason);
+    list.append(row);
+  }
+  byId('decision-list').replaceChildren(list);
+  byId('decision-empty').hidden = planning.awaitingCount !== 0;
+  const c = planning.capacity;
+  let value, detail;
+  if (c.availableWeeks == null) {
+    value = 'Capacity not set';
+    detail = 'Enter weekly availability to start the forecast.';
+  } else if (c.remainingWeeks == null) {
+    value = 'Estimates needed';
+    detail = 'Add effort estimates for signed partnerships to calculate remaining capacity.';
+  } else {
+    value = weeks.format(Math.abs(c.remainingWeeks)) + (c.remainingWeeks < 0 ? ' engineer-weeks over capacity' : ' engineer-weeks available');
+    detail = weeks.format(c.committedWeeks) + ' committed of ' + weeks.format(c.availableWeeks) + ' planned engineer-weeks.';
+  }
+  byId('capacity-value').textContent = value;
+  byId('capacity-detail').textContent = detail;
 }
 
 function renderSelected(announce = false) {
@@ -146,7 +149,11 @@ function renderSelected(announce = false) {
   const dates = startLabel === endLabel ? startLabel : startLabel + ' – ' + endLabel;
   const unit = active === 'today' ? 'hour' : active === 'year' ? 'month' : 'day';
   byId('range-label').textContent = dates + ' · Requests submitted per ' + unit;
-  byId('cohort-label').textContent = 'Current review stage of applicants who signed up ' + (active === 'today' ? 'today.' : 'in ' + windows[active] + '.');
+  const prior = p.previous.total;
+  const change = p.total - prior;
+  const priorLabel = active === 'today' ? 'yesterday' : 'in the previous ' + ({ week: '7', month: '30', year: '365' })[active] + ' days';
+  const changeLabel = change === 0 ? 'No change' : formatNumber.format(Math.abs(change)) + (change > 0 ? ' more' : ' fewer') + (Math.abs(change) === 1 ? ' signup' : ' signups');
+  byId('comparison').textContent = changeLabel + ' ? ' + formatNumber.format(prior) + ' ' + priorLabel + ' by this time';
   byId('bucket-header').textContent = active === 'today' ? 'Hour (AKST)' : active === 'year' ? 'Month' : 'Date';
   byId('data-caption').textContent = 'Signup counts · ' + dates + ' (AKST)';
   const rows = document.createDocumentFragment();
@@ -162,7 +169,6 @@ function renderSelected(announce = false) {
   }
   byId('data-rows').replaceChildren(rows);
   renderTrend();
-  renderPipeline(p);
   if (announce) byId('period-announcement').textContent = 'Showing ' + windows[active] + ', ' + formatNumber.format(p.total) + (p.total === 1 ? ' signup.' : ' signups.');
 }
 
@@ -173,7 +179,7 @@ function hideData() {
     button.querySelector('strong').textContent = '';
     button.removeAttribute('aria-label');
   }
-  for (const id of ['as-of', 'period-announcement', 'trend-svg', 'pipeline-svg', 'stage-key', 'data-rows', 'range-label', 'cohort-label', 'ring-count', 'ring-unit', 'data-caption']) byId(id).replaceChildren();
+  for (const id of ['as-of', 'period-announcement', 'trend-svg', 'data-rows', 'range-label', 'comparison', 'data-caption', 'decision-list', 'decision-count', 'capacity-value', 'capacity-detail', 'today-count', 'overdue-count', 'awaiting-count']) byId(id).replaceChildren();
   refresh.hidden = true;
 }
 
@@ -183,7 +189,7 @@ function showAccess(code) {
   const forbidden = code === 403;
   byId('access-title').textContent = unauthorized ? 'Staff sign-in' : forbidden ? 'Access restricted' : 'Overview unavailable';
   byId('access-message').textContent = unauthorized ? 'Sign in with your authorized Microsoft account to view the executive overview.'
-    : forbidden ? 'This account does not have access to the Saber Holdings staff portal.' : 'The signup figures could not be loaded. Please try again.';
+    : forbidden ? 'This account does not have access to the Saber Holdings staff portal.' : 'The executive overview could not be loaded. Please try again.';
   byId('logout').hidden = !forbidden;
   byId('login').hidden = !unauthorized;
   byId('retry').hidden = unauthorized || forbidden;
@@ -209,6 +215,7 @@ async function load() {
     refresh.hidden = false;
     byId('logout').hidden = false;
     byId('as-of').textContent = 'Updated ' + stamp.format(new Date(data.now)) + ' AKST';
+    renderExecutiveSummary();
     renderSelected();
     notice.textContent = '';
   } catch {

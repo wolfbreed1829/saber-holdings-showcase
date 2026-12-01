@@ -1,0 +1,66 @@
+.planning { overflow-wrap: anywhere; }
+.planning .page-head { border-bottom: 1px solid var(--line); padding-bottom: clamp(1rem,2.6vw,2rem); }
+.planning :is(h2, h3, p, dl, dd, ul) { margin: 0; }
+.planning h2, .planning legend { font: 400 clamp(1.55rem,2.4vw,2.15rem)/1.12 Georgia,serif; letter-spacing: -.035em; }
+.planning .section-head, .planning .form-actions, .planning .list-tools, .planning .paging { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem 1.1rem; }
+.planning .section-head p, .planning .footnote, .planning small, .planning .brief p + p, .planning .list-tools, .planning .paging p { color: var(--muted); font-size: .88rem; }
+.planning .section-head p, .planning .footnote { margin-top: .55rem; }
+.planning :is(.back,.section-head a,.brief a,.gate a) { color: var(--bronze); font-size: .91rem; text-underline-offset: .25em; }
+.planning .back { display: inline-block; margin-bottom: .65rem; }
+.planning .forecast { padding: clamp(1.2rem,2.1vw,1.8rem); margin: 1.35rem 0 2rem; border: 1px solid var(--line); border-top: 2px solid #887453; background: var(--surface); border-radius: 4px; }
+.planning .metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 1.1rem 0; gap: .65rem; }
+.planning .metrics div { padding: .25rem 1rem; border-left: 1px solid var(--line); }
+.planning .metrics div:first-child { border: 0; padding-left: 0; }
+.planning .metrics dt { color: var(--muted); font-size: .83rem; }
+.planning .metrics dd { margin-top: .35rem; font: 400 clamp(1.5rem,2.8vw,2.55rem)/1.15 Georgia,serif; font-variant-numeric: tabular-nums; }
+.planning .metrics div:last-child dd { color: var(--bronze); }
+.planning .forecast form { border-top: 1px solid var(--line); margin-top: 1.1rem; }
+.planning form, .planning fieldset, .planning label { display: grid; gap: .65rem; min-width: 0; }
+.planning form { gap: 1.3rem; }
+.planning fieldset { margin: 0; border: 0; padding: 0; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .9rem 1rem; align-items: start; }
+.planning legend { margin-bottom: .85rem; padding: 0; font-size: 1.4rem; }
+.planning .forecast fieldset { padding-top: .3rem; }
+.planning .forecast legend { padding-top: 1rem; }
+.planning label { gap: .35rem; align-content: start; font-size: .9rem; }
+.planning label small { font-size: .78rem; }
+.planning .wide { grid-column: 1/-1; }
+.planning :is(input,select,textarea,button) { min-height: 42px; font: inherit; border-radius: 3px; color: var(--ink); border: 1px solid #525a53; }
+.planning :is(input,select,textarea) { width: 100%; background: #141817; padding: .5rem .65rem; }
+.planning textarea { resize: vertical; }
+.planning button { cursor: pointer; background: #202420; padding: .4rem .85rem; font-size: .91rem; }
+.planning button:hover { border-color: var(--bronze); }
+.planning button:disabled { opacity: .55; cursor: default; }
+.planning button.primary { color: #181a17; background: var(--bronze); border-color: var(--bronze); font-weight: 600; }
+.planning .form-actions { justify-content: flex-start; font-size: .88rem; }
+.planning .form-actions span { color: var(--bronze); }
+.planning .list-tools { margin: 1.15rem 0 .65rem; justify-content: flex-start; }
+.planning .list-tools select { width: auto; }
+.planning #opportunity-list { padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.planning #opportunity-list li { border-bottom: 1px solid var(--line); }
+.planning .deal-row { display: grid; grid-template-columns: minmax(10rem,1fr) minmax(0,1.1fr) minmax(7rem,.55fr) 1rem; align-items: center; gap: .4rem 1rem; padding: .85rem .3rem; text-decoration: none; }
+.planning .deal-row:hover { background: var(--surface); }
+.planning .deal-row :is(small,strong) { display: block; }
+.planning .deal-row strong { font-weight: 550; }
+.planning .deal-row .status { font-size: .85rem; color: var(--bronze); }
+.planning .deal-row .detail { font-size: .9rem; color: var(--muted); }
+.planning .paging { margin-top: 1rem; justify-content: flex-end; }
+.planning .gate { margin: 1rem 0; }
+.planning .gate p:not(:empty) { margin-bottom: .55rem; }
+.planning .gate:has(p:empty):has(a[hidden]):has(button[hidden]) { display: none; }
+.planning .opportunity-layout { display: grid; align-items: start; grid-template-columns: minmax(11rem,.58fr) minmax(0,1.4fr); gap: clamp(1rem,3vw,3rem); margin-top: 1.5rem; }
+.planning .brief { background: var(--surface); border-top: 2px solid #887453; padding: clamp(1rem,2vw,1.55rem); }
+.planning .brief h2 { font-size: 1.25rem; margin-bottom: .55rem; }
+.planning .brief p + p { margin-top: .4rem; }
+.planning .forecast-impact { border-block: 1px solid var(--line); padding: 1.05rem 0; margin: 1rem 0; }
+.planning #opportunity-form fieldset + fieldset { border-top: 1px solid var(--line); }
+.planning #opportunity-form fieldset + fieldset legend { padding-right: .8rem; }
+@media(max-width: 56rem) { .planning .opportunity-layout { grid-template-columns: minmax(10rem,.55fr) minmax(0,1.3fr); } }
+@media(max-width: 43rem) {
+  .planning .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 1rem; }
+  .planning .metrics div:nth-child(3) { border: 0; padding-left: 0; }
+  .planning .opportunity-layout { grid-template-columns: minmax(0,1fr); }
+  .planning .deal-row { grid-template-columns: minmax(0,1fr) auto; }
+  .planning .deal-row .detail { grid-row: 2; }
+  .planning .deal-row .arrow { grid-column: 2; grid-row: 2; text-align: right; }
+}
+@media(max-width: 28rem) { .planning fieldset { grid-template-columns: minmax(0,1fr); } }

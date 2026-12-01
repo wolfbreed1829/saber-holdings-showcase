@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111414"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  <title>Partnerships | Saber Holdings</title>
+  <link rel="stylesheet" href="/admin/dashboard.css"><link rel="stylesheet" href="/admin/planning.css">
+  <script type="module" src="/admin/planning.mjs"></script>
+</head>
+<body>
+  <a class="console-skip" href="#main">Skip to partnerships</a>
+  <div class="console">
+    <aside class="rail">
+      <a class="rail-brand" href="/admin/"><span class="brand-mark" aria-hidden="true"><i>S</i>H</span><span>Saber Holdings</span></a>
+      <nav class="rail-nav" aria-label="Staff navigation"><a href="/admin/">Overview</a><a href="/admin/applicants/">Applicants</a><a href="/admin/calls/">Discovery calls</a><a href="/admin/planning/" aria-current="page">Partnerships</a><a href="/admin/conversion/">Conversion</a></nav>
+      <a class="rail-exit" id="logout" href="/.auth/logout?post_logout_redirect_uri=/admin/" hidden>Sign out</a>
+    </aside>
+    <main class="workspace planning" id="main" tabindex="-1">
+      <header class="page-head"><h1 id="title">Partnerships</h1></header>
+      <div class="gate"><p id="notice" role="status">Checking staff access…</p><a id="signin" href="/.auth/login/aad" hidden>Staff sign-in</a><button id="retry" hidden type="button">Retry</button></div>
+      <div id="content" hidden>
+        <section class="forecast" aria-labelledby="forecast-title">
+          <div class="section-head"><div><h2 id="forecast-title">Engineering capacity</h2><p id="forecast-window"></p></div><button id="edit-capacity" type="button" aria-expanded="false" aria-controls="staffing-form">Edit capacity</button></div>
+          <dl class="metrics" id="metrics"></dl><p class="footnote" id="coverage"></p>
+          <form id="staffing-form" hidden>
+            <fieldset><legend>Team availability</legend>
+              <label>Available engineer-weeks per week<input name="weeklyWeeks" type="number" min="0" max="10000" step="any" required><small>One engineer working full time on partnerships contributes one engineer-week per week.</small></label>
+              <label>Estimate effective date (AKST)<input name="asOf" type="date" required></label>
+            </fieldset>
+            <div class="form-actions"><button class="primary" type="submit">Save capacity</button><button type="button" id="cancel-capacity">Cancel</button><span id="capacity-message" role="status"></span></div>
+          </form>
+        </section>
+        <section class="opportunities" aria-labelledby="opportunities-title">
+          <div class="section-head"><h2 id="opportunities-title">Opportunities</h2><a href="/admin/applicants/">Open an applicant <span aria-hidden="true">↗</span></a></div>
+          <div class="list-tools"><label for="status-filter">Decision status</label><select id="status-filter"><option value="">All opportunities</option><option value="draft">Draft</option><option value="awaiting">Awaiting decision</option><option value="proposed">Proposal sent</option><option value="signed">Signed</option><option value="declined">Declined</option></select></div>
+          <ul id="opportunity-list"></ul><p id="empty" class="footnote"></p>
+          <div class="paging" id="paging" hidden><button type="button" id="prev">Previous</button><p id="page-count"></p><button type="button" id="next">Next</button></div>
+        </section>
+      </div>
+      <noscript><p>Enable JavaScript to view partnership planning.</p></noscript>
+    </main>
+  </div>
+</body>
+</html>

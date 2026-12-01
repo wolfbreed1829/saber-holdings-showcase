@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { dialablePhone } from '../dist/discovery-contact.mjs';
 import { isBookableStart, scheduleHoliday, slotsForDate } from '../dist/discovery-schedule.mjs';
-import { azureAdminStatus, createScheduler } from './server.mjs';
+import { azureAdminAccess, azureAdminStatus, createScheduler } from './server.mjs';
 
 const clock = Date.parse('2026-05-01T15:25:00.000Z');
 const saturday = '2026-05-02T16:00:00.000Z'; // 7 a.m. fixed UTC−9
@@ -25,6 +25,10 @@ test('staff access honors the single owner and exact additional Entra OIDs in th
   assert.equal(azureAdminStatus(principal(owner), settings), 200);
   assert.equal(azureAdminStatus(principal(additional), settings), 403);
   const multiple = { ...settings, SCHEDULER_ADMIN_OIDS: ' , ' + additional.toUpperCase() + ', invalid, , ' };
+  const names = { [owner]: 'Owner', [additional]: 'Second administrator', [randomUUID()]: 'Other directory user' };
+  assert.deepEqual(azureAdminAccess(principal(additional), { ...multiple, SCHEDULER_ADMIN_NAMES: JSON.stringify(names) }), {
+    status: 200, staff: { currentId: additional, members: [{ id: owner, name: 'Owner' }, { id: additional, name: 'Second administrator' }] }
+  });
   assert.equal(azureAdminStatus(principal(owner.toUpperCase()), multiple), 200);
   assert.equal(azureAdminStatus(principal(additional, tenant.toUpperCase()), multiple), 200);
   assert.equal(azureAdminStatus(principal(additional, randomUUID()), multiple), 403);
@@ -235,7 +239,7 @@ test('opening the old schema preserves rows, reservations, admin management and 
     const directory = (await app.request('/api/admin/applicants?q=earlier', { headers: staff })).body;
     assert.equal(directory.total, 1);
     assert.equal(directory.applicants[0].phone, null);
-    assert.deepEqual(directory.applicants[0].tracking, { stage: 'new', followUp: null, note: '', version: 0 });
+    assert.deepEqual(directory.applicants[0].tracking, { stage: 'new', followUp: null, note: '', version: 0, ownerId: null, nextAction: '' });
     assert.equal((await app.request('/api/admin/overview', { headers: staff })).body.allTimeTotal, 2);
     assert.deepEqual((await app.available()).body.reserved, [saturday]);
   } finally {
@@ -382,7 +386,7 @@ test('admin directory searches contact fields over all call months and paginates
   assert.equal(all.total, 3);
   assert.equal(all.limit, 25);
   assert.deepEqual(all.applicants.map(r => r.id), ids);
-  assert.deepEqual(all.applicants[0].tracking, { stage: 'new', followUp: null, note: '', version: 0 });
+  assert.deepEqual(all.applicants[0].tracking, { stage: 'new', followUp: null, note: '', version: 0, ownerId: null, nextAction: '' });
   const page = (await search({ limit: 1, offset: 1 })).body;
   assert.equal(page.total, 3);
   assert.equal(page.limit, 1);
@@ -430,7 +434,7 @@ test('due follow-ups use the current AKST day, exclude closed stages and combine
   assert.deepEqual((await due({})).applicants.map(r => r.name).sort(), ['Earlier', 'Today']);
   const single = (await due({ stage: 'discovery', q: 'TODAY', status: 'requested' })).applicants;
   assert.equal(single.length, 1);
-  assert.deepEqual(single[0].tracking, { stage: 'discovery', followUp: '2026-05-01', note: 'Synthetic call note', version: 1 });
+  assert.deepEqual(single[0].tracking, { stage: 'discovery', followUp: '2026-05-01', note: 'Synthetic call note', version: 1, ownerId: null, nextAction: '' });
   time += 1;
   assert.deepEqual((await due({})).applicants.map(r => r.name).sort(), ['Earlier', 'Today', 'Tomorrow']);
 });

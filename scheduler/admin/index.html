@@ -20,6 +20,8 @@
           <a href="/admin/" aria-current="page">Overview</a>
           <a href="/admin/applicants/">Applicants</a>
           <a href="/admin/calls/">Discovery calls</a>
+          <a href="/admin/planning/">Partnerships</a>
+          <a href="/admin/conversion/">Conversion</a>
         </nav>
         <a id="logout" class="rail-exit" href="/.auth/logout?post_logout_redirect_uri=/admin/" hidden>Sign out</a>
       </aside>
@@ -36,36 +38,48 @@
           <button class="access-action" id="retry" type="button" hidden>Try again</button>
         </section>
         <div id="analytics" hidden>
-          <section class="signup-summary" aria-labelledby="signup-title">
-            <h2 id="signup-title">Founder signups</h2>
-            <div class="periods" id="periods" role="group" aria-label="Choose a signup period">
-              <button type="button" data-period="today" aria-pressed="false"><span>Today</span><strong></strong></button>
-              <button type="button" data-period="week" aria-pressed="false"><span>7 days</span><strong></strong></button>
-              <button type="button" data-period="month" aria-pressed="true"><span>30 days</span><strong></strong></button>
-              <button type="button" data-period="year" aria-pressed="false"><span>365 days</span><strong></strong></button>
+          <section class="attention" aria-labelledby="attention-title">
+            <h2 id="attention-title">Needs attention</h2>
+            <div class="attention-links">
+              <a href="/admin/applicants/?queue=overdue"><strong id="overdue-count"></strong><span>Overdue follow-ups</span></a>
+              <a href="/admin/applicants/?queue=awaiting"><strong id="awaiting-count"></strong><span>Calls awaiting confirmation</span></a>
+              <a href="/admin/applicants/?queue=today"><strong id="today-count"></strong><span>Confirmed calls today</span></a>
             </div>
           </section>
           <div class="charts">
             <section class="chart-panel trend" aria-labelledby="trend-title">
-              <header><h2 id="trend-title">Signup activity</h2><p id="range-label"></p></header>
+              <header><h2 id="trend-title">Founder signups</h2></header>
+              <div class="periods" role="group" aria-label="Choose a signup period">
+                <button type="button" data-period="today" aria-pressed="false"><span>Today</span><strong></strong></button>
+                <button type="button" data-period="week" aria-pressed="false"><span>7 days</span><strong></strong></button>
+                <button type="button" data-period="month" aria-pressed="true"><span>30 days</span><strong></strong></button>
+                <button type="button" data-period="year" aria-pressed="false"><span>365 days</span><strong></strong></button>
+              </div>
+              <p id="comparison"></p>
               <div class="trend-plot">
                 <svg id="trend-svg" role="img" aria-labelledby="trend-description"></svg>
                 <span id="trend-empty" class="plot-empty" hidden>No signups in this period</span>
               </div>
+              <p id="range-label" class="chart-dates"></p>
               <details class="series-data">
                 <summary>View chart data</summary>
                 <table><caption id="data-caption"></caption><thead><tr><th scope="col" id="bucket-header">Date</th><th scope="col">Signups</th></tr></thead><tbody id="data-rows"></tbody></table>
               </details>
             </section>
-            <section class="chart-panel distribution" aria-labelledby="pipeline-title">
-              <header><h2 id="pipeline-title">Applicant pipeline</h2><p id="cohort-label"></p></header>
-              <div class="ring" aria-hidden="true">
-                <svg viewBox="0 0 160 160" id="pipeline-svg"></svg>
-                <div class="ring-total"><strong id="ring-count"></strong><span id="ring-unit"></span></div>
-              </div>
-              <dl class="stage-key" id="stage-key"></dl>
-              <a class="panel-link" href="/admin/applicants/">Open applicant directory</a>
-            </section>
+            <div class="decision-column">
+              <section class="chart-panel decisions" aria-labelledby="decisions-title">
+                <header><h2 id="decisions-title">Awaiting decision</h2><a class="decision-count" id="decision-count" href="/admin/planning/?status=awaiting"></a></header>
+                <ul class="decision-list" id="decision-list"></ul>
+                <p class="decision-empty" id="decision-empty" hidden>No partnerships are awaiting a decision.</p>
+                <a class="panel-link" href="/admin/planning/?status=awaiting">Review decisions</a>
+              </section>
+              <section class="chart-panel capacity" aria-labelledby="capacity-title">
+                <header><h2 id="capacity-title">Engineering capacity</h2><p>Next 90 days</p></header>
+                <p class="capacity-value" id="capacity-value"></p>
+                <p class="capacity-detail" id="capacity-detail"></p>
+                <a class="panel-link" href="/admin/planning/#forecast-title">Open capacity plan</a>
+              </section>
+            </div>
           </div>
           <p class="visually-hidden" id="period-announcement" role="status"></p>
         </div>

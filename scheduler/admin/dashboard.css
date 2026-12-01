@@ -88,8 +88,38 @@ body { margin: 0; }
 .access-panel h2 { font: 400 1.9rem Georgia, serif; }
 .access-panel p { margin-top: .6rem; color: var(--muted); }
 .access-panel :is(a, button) { margin-top: 1.1rem; }
-.signup-summary { margin-block: clamp(1.35rem, 2.4vw, 2.25rem) 1.15rem; }
-.signup-summary h2 { margin-bottom: .75rem; font: 600 1rem/1.3 "Segoe UI", Arial, sans-serif; }
+/* Overview queues use the current Alaska day, independently of the chart period. */
+.overview { padding: clamp(1.35rem, 2.6vw, 3rem) clamp(1.25rem, 3.2vw, 3.6rem); }
+.overview-head { padding-bottom: clamp(1rem, 1.6vw, 1.6rem); }
+.overview-head h1 { font-size: clamp(2.5rem, 3.8vw, 4.1rem); }
+.attention { margin-block: clamp(1.1rem, 1.65vw, 1.7rem); }
+.attention h2 { margin: 0 0 .7rem; font: 500 1.05rem/1.3 "Segoe UI", Arial, sans-serif; }
+.attention-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-block: 1px solid var(--line); }
+.attention-links a { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .9rem 1.2rem; color: var(--ink); text-decoration: none; }
+.attention-links a:first-child { padding-left: .15rem; }
+.attention-links a + a { border-left: 1px solid var(--line); }
+.attention-links a:hover span, .decision-list a:hover { text-decoration: underline; }
+.attention-links strong { color: var(--bronze); font: 400 clamp(2rem,3.3vw,3.4rem)/1 Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.attention-links span { font-size: .95rem; }
+.trend .periods { margin-top: 1.12rem; gap: .48rem; }
+.trend .periods button { border-radius: 2px; padding: .55rem .74rem; gap: .14rem; }
+.trend .periods strong { font-size: clamp(1.45rem,2vw,2.15rem); }
+#comparison { margin-top: .8rem; font-size: .91rem; color: #e1cba6; }
+.chart-dates, .chart-panel .capacity-detail { color: var(--muted); font-size: .88rem; }
+.charts .trend-plot { height: clamp(8.5rem,18vh,14rem); margin-top: .6rem; }
+.decision-column { display: grid; gap: .9rem; }
+.decisions header { display: flex; justify-content: space-between; align-items: baseline; gap: .55rem; }
+.decisions .decision-count { text-decoration: none; color: var(--bronze); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.decisions .decision-count:hover { text-decoration: underline; }
+.decision-list { list-style: none; margin: .55rem 0 0; padding: 0; }
+.decision-list li { padding: .4rem 0; overflow-wrap: anywhere; }
+.decision-list a { font-weight: 600; text-decoration: none; }
+.decision-list span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: .9rem; }
+.chart-panel .decision-empty { color: var(--muted); margin-top: .65rem; font-size: .94rem; }
+.chart-panel .capacity-value { color: #e6d7bc; margin-top: .8rem; font: 400 1.35rem/1.25 Georgia,serif; }
+.chart-panel .capacity-detail { margin-top: .3rem; }
+.rail-nav a[href="/admin/planning/"]::before { height: .72rem; border: 1.3px solid; border-radius: 2px; background: linear-gradient(currentColor 0 0) center 40%/100% 1px no-repeat; }
+.rail-nav a[href="/admin/conversion/"]::before { background: linear-gradient(currentColor 0 0) 4% 100%/18% 35%,linear-gradient(currentColor 0 0) 49% 100%/18% 65%,linear-gradient(currentColor 0 0) 94% 100%/18% 94%; background-repeat: no-repeat; }
 .periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
 .periods button { position: relative; display: grid; gap: .3rem; text-align: left; color: var(--ink); font: inherit;
   border: 1px solid var(--line); border-radius: 4px; background: #171b1a; padding: clamp(.85rem, 1.7vw, 1.45rem); cursor: pointer; min-width: 0; }
@@ -99,7 +129,7 @@ body { margin: 0; }
 .periods button[aria-pressed="true"] span { color: #ead4af; }
 .periods strong { font-size: clamp(1.8rem, 3.3vw, 3.25rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 400; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .charts { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(14rem, .95fr); gap: 1rem; align-items: start; }
-.chart-panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: clamp(1.05rem, 2.1vw, 2rem); }
+.chart-panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: clamp(1rem, 1.55vw, 1.55rem); }
 .chart-panel h2 { color: var(--ink); font: 400 clamp(1.55rem, 2.4vw, 2.25rem)/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.04em; }
 .chart-panel header p { color: var(--muted); margin-top: .4rem; font-size: .86rem; }
 .trend-plot { position: relative; width: 100%; height: 15.8rem; margin-top: 1.15rem; }
@@ -147,16 +177,16 @@ body { margin: 0; }
 .panel-link:hover, .series-data summary:hover { text-decoration: underline; }
 @media (min-width: 95rem) { .trend-plot { height: 17rem; } }
 @media (max-width: 73rem) { .charts { grid-template-columns: minmax(0,1.5fr) minmax(13.5rem,1fr); } .workspace { padding: 2rem 1.55rem; } }
-@media (max-width: 59rem) {
+@media (max-width: 64rem) {
   .console { display: block; }
   .rail { position: static; width: auto; height: auto; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem 1.3rem;
     padding: .7rem 1.4rem; border-right: 0; border-bottom: 1px solid var(--line); }
-  .rail-nav { display: flex; margin: 0; justify-content: center; gap: .15rem; }
+  .rail-nav { display: flex; flex-wrap: wrap; margin: 0; justify-content: center; gap: .15rem; }
   .rail-nav a, .rail .rail-exit { padding: .4rem .6rem; }
   .rail .rail-exit { margin: 0; border: 0; }
   .rail-nav a[aria-current="page"] { box-shadow: inset 0 -2px #c3a676; }
 }
-@media (max-width: 43rem) {
+@media (max-width: 48rem) {
   .rail { padding: .6rem 1.05rem 0; grid-template-columns: minmax(0,1fr) auto; gap: .15rem .5rem; }
   .rail .rail-brand { padding-left: 0; }
   .rail-nav { grid-row: 2; grid-column: 1 / -1; display: flex; justify-content: flex-start; gap: .15rem .35rem; }
@@ -171,10 +201,32 @@ body { margin: 0; }
   .charts { grid-template-columns: 1fr; gap: .85rem; }
   .trend-plot { height: 12.75rem; }
 }
+@media (max-width: 48rem) {
+  .attention-links a { display: grid; align-content: start; gap: .35rem; padding: .68rem .5rem; }
+  .attention-links span { font-size: .86rem; }
+  .trend .periods { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .trend .periods button { padding: .48rem .4rem; }
+  .trend .periods button span { font-size: .83rem; }
+  .rail-nav { column-gap: .15rem; }
+  .rail-nav a { padding-inline: .36rem; }
+  .rail-nav a::before { display: none; }
+}
 @media (max-width: 23rem) {
   .rail-nav a::before { display: none; }
   .workspace h1 { font-size: 2.36rem; }
 }
+@media (min-width: 64.01rem) and (max-height: 50rem) {
+  .overview { padding-block: 1.2rem; }
+  .overview-head { padding-bottom: .75rem; }
+  .overview-head .as-of { margin-top: .38rem; }
+  .attention { margin-block: .83rem; }
+  .attention-links a { padding-block: .62rem; }
+  .chart-panel { padding: 1rem 1.15rem; }
+  .decision-column { gap: .65rem; }
+  .decisions .panel-link, .capacity .panel-link { margin-top: .45rem; min-height: 35px; }
+  .charts .trend-plot { height: 8.5rem; }
+}
+@media (min-width: 48.01rem) and (max-width: 64rem) { .overview { padding-block: 1.1rem; } }
 @media (forced-colors: active) {
   .periods button[aria-pressed="true"], .rail-nav a[aria-current="page"] { outline: 2px solid Highlight; }
   .grid-line, .ring-track { stroke: GrayText; } .axis-label { fill: CanvasText; }

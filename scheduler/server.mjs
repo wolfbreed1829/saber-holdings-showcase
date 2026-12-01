@@ -6,7 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { alaskaDate, isBookableStart, isOpenMonth, monthBounds } from '../dist/discovery-schedule.mjs';
 import { validPhone, validDescription } from '../dist/discovery-contact.mjs';
 import { createAnalytics } from './analytics.mjs';
-import { createApplicantTracking, reviewStages } from './applicant-tracking.mjs';
+import { createApplicantTracking } from './applicant-tracking.mjs';
+import { createExecutivePlanning } from './executive-planning.mjs';
+import { createMilestones } from './milestones.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const publicOrigins = new Set([
@@ -16,6 +18,13 @@ const publicOrigins = new Set([
 const adminAssets = new Map([
   ['/admin/', ['./admin/index.html', 'text/html; charset=utf-8']],
   ['/admin/applicants/', ['./admin/applicants.html', 'text/html; charset=utf-8']],
+  ['/admin/planning/', ['./admin/planning.html', 'text/html; charset=utf-8']],
+  ['/admin/planning/opportunity/', ['./admin/planning-opportunity.html', 'text/html; charset=utf-8']],
+  ['/admin/conversion/', ['./admin/conversion.html', 'text/html; charset=utf-8']],
+  ['/admin/planning.css', ['./admin/planning.css', 'text/css; charset=utf-8']],
+  ['/admin/conversion.css', ['./admin/conversion.css', 'text/css; charset=utf-8']],
+  ['/admin/conversion.mjs', ['./admin/conversion.mjs', 'text/javascript; charset=utf-8']],
+  ['/admin/planning.mjs', ['./admin/planning.mjs', 'text/javascript; charset=utf-8']],
   ['/admin/calls/', ['./admin/calls.html', 'text/html; charset=utf-8']],
   ['/admin/dashboard.css', ['./admin/dashboard.css', 'text/css; charset=utf-8']],
   ['/admin/dashboard.mjs', ['./admin/dashboard.mjs', 'text/javascript; charset=utf-8']],
@@ -35,7 +44,7 @@ function json(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = 4096) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new HttpError(415, 'Send application/json.');
   }
@@ -43,7 +52,7 @@ async function readJson(request) {
   let length = 0;
   for await (const chunk of request) {
     length += chunk.length;
-    if (length > 4096) throw new HttpError(413, 'Request is too large.');
+    if (length > maxBytes) throw new HttpError(413, 'Request is too large.');
     chunks.push(chunk);
   }
   let value;
@@ -59,20 +68,31 @@ function entraId(value) {
 
 // Easy Auth injects these claims after authenticating with Microsoft Entra.
 // Local instances have no trusted identity provider.
-export function azureAdminStatus(request, env = process.env) {
+export function azureAdminAccess(request, env = process.env) {
   const { WEBSITE_INSTANCE_ID, WEBSITE_AUTH_ENABLED, SCHEDULER_ADMIN_OID, SCHEDULER_ADMIN_OIDS, SCHEDULER_TENANT } = env;
   const tenantId = entraId(SCHEDULER_TENANT);
-  const admins = [SCHEDULER_ADMIN_OID, ...(SCHEDULER_ADMIN_OIDS ?? '').split(',')].map(entraId).filter(Boolean);
-  if (!WEBSITE_INSTANCE_ID || !/^(true|1)$/i.test(WEBSITE_AUTH_ENABLED ?? '') || !tenantId || !admins.length) return 401;
+  const admins = [...new Set([SCHEDULER_ADMIN_OID, ...(SCHEDULER_ADMIN_OIDS ?? '').split(',')].map(entraId).filter(Boolean))];
+  if (!WEBSITE_INSTANCE_ID || !/^(true|1)$/i.test(WEBSITE_AUTH_ENABLED ?? '') || !tenantId || !admins.length) return { status: 401 };
   const encoded = request.headers['x-ms-client-principal'];
-  if (!encoded) return 401;
+  if (!encoded) return { status: 401 };
   try {
     const { auth_typ, claims } = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
     const claim = (...names) => claims.find(c => names.includes(c.typ))?.val;
     const user = entraId(claim('oid', 'http://schemas.microsoft.com/identity/claims/objectidentifier'));
     const tenant = entraId(claim('tid', 'http://schemas.microsoft.com/identity/claims/tenantid'));
-    return auth_typ === 'aad' && tenant === tenantId && admins.includes(user) ? 200 : 403;
-  } catch { return 403; }
+    if (auth_typ !== 'aad' || tenant !== tenantId || !admins.includes(user)) return { status: 403 };
+    let labels;
+    try { labels = JSON.parse(env.SCHEDULER_ADMIN_NAMES ?? '{}'); } catch { /* use account defaults */ }
+    const members = admins.map(id => {
+      const label = labels?.[id] || (id === user ? claim('name', 'preferred_username', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name') : null);
+      return { id, name: typeof label === 'string' && label.trim() ? label.trim() : 'Administrator ' + id.slice(0, 8) };
+    });
+    return { status: 200, staff: { currentId: user, members } };
+  } catch { return { status: 403 }; }
+}
+
+export function azureAdminStatus(request, env = process.env) {
+  return azureAdminAccess(request, env).status;
 }
 
 function applicantFields(body) {
@@ -94,62 +114,7 @@ function applicantFields(body) {
     start: new Date(instant).toISOString(), id: body.requestId.toLowerCase() };
 }
 
-function pageNumber(params, name, fallback, min, max) {
-  const raw = params.get(name);
-  if (raw === null) return fallback;
-  const value = Number(raw);
-  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < min || value > max) {
-    throw new HttpError(400, 'Invalid ' + name + '.');
-  }
-  return value;
-}
-
-function createApplicantDirectory(db) {
-  const fold = value => (value ?? '').normalize('NFKC').toLowerCase();
-  db.function('contact_fold', { deterministic: true }, fold);
-  const matching = `
-    FROM requests r LEFT JOIN applicant_tracking t ON t.requestId = r.id
-    WHERE (:status = 'all' OR r.status = :status)
-      AND (:stage = 'all' OR COALESCE(t.stage, 'new') = :stage)
-      AND (:dueBy IS NULL OR (t.followUp <= :dueBy AND t.stage <> 'closed'))
-      AND (:q = '' OR instr(contact_fold(r.name), :q) > 0
-          OR instr(contact_fold(r.email), :q) > 0 OR instr(contact_fold(r.phone), :q) > 0)
-  `;
-  const count = db.prepare('SELECT count(*) AS total ' + matching);
-  const list = db.prepare(`
-    SELECT r.id, r.name, r.email, r.phone, r.description, r.start, r.status, r.createdAt,
-      COALESCE(t.stage, 'new') AS stage, t.followUp, COALESCE(t.note, '') AS note, COALESCE(t.version, 0) AS version
-    ` + matching + ' ORDER BY r.createdAt DESC, r.id DESC LIMIT :limit OFFSET :offset');
-  return function directory(params, timestamp) {
-    const text = (params.get('q') ?? '').trim();
-    const status = params.get('status') || 'all';
-    const stage = params.get('stage') || 'all';
-    const followUp = params.get('followUp') || 'all';
-    if (text.length > 254) throw new HttpError(400, 'Search is limited to 254 characters.');
-    if (!['all', 'requested', 'confirmed', 'cancelled'].includes(status)) throw new HttpError(400, 'Invalid call status.');
-    if (stage !== 'all' && !reviewStages.includes(stage)) throw new HttpError(400, 'Invalid review stage.');
-    if (followUp !== 'all' && followUp !== 'due') throw new HttpError(400, 'Invalid follow-up filter.');
-    const limit = pageNumber(params, 'limit', 25, 1, 100);
-    const offset = pageNumber(params, 'offset', 0, 0, Number.MAX_SAFE_INTEGER);
-    const filters = { q: fold(text), status, stage, dueBy: followUp === 'due' ? alaskaDate(timestamp) : null };
-    // A single read snapshot keeps the count and the page consistent during writes.
-    let total, rows;
-    db.exec('BEGIN');
-    try {
-      total = count.get(filters).total;
-      rows = list.all({ ...filters, limit, offset });
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    const applicants = rows.map(({ stage, followUp, note, version, ...row }) =>
-      ({ ...row, tracking: { stage, followUp, note, version } }));
-    return { now: new Date(timestamp).toISOString(), applicants, total, limit, offset };
-  };
-}
-
-export function createScheduler({ databasePath = ':memory:', adminStatus = azureAdminStatus, now = Date.now,
+export function createScheduler({ databasePath = ':memory:', adminStatus, adminAccess = azureAdminAccess, now = Date.now,
   adminOrigin = 'https://saber-holdings-discovery.azurewebsites.net' } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
@@ -179,9 +144,10 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
     db.close(); // Closing rolls back an incomplete migration.
     throw error;
   }
-  const tracking = createApplicantTracking(db);
+  const tracking = createApplicantTracking(db, { HttpError });
+  const planning = createExecutivePlanning(db);
+  const milestones = createMilestones(db);
   const overview = createAnalytics(db);
-  const directory = createApplicantDirectory(db);
   const lookup = db.prepare('SELECT ' + fields + ' FROM requests WHERE id = ?');
   const booked = db.prepare("SELECT start FROM requests WHERE start >= ? AND start < ? AND status <> 'cancelled' ORDER BY start");
   const list = db.prepare('SELECT ' + fields + ' FROM requests WHERE start >= ? AND start < ? ORDER BY start, createdAt');
@@ -249,12 +215,20 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
         }
       }
       if (path.startsWith('/api/admin/')) {
-        const access = adminStatus(req);
-        if (access !== 200) throw new HttpError(access, access === 401 ? 'Sign in to view requests.' : 'Administrator access required.');
+        const access = adminStatus ? { status: adminStatus(req), staff: { currentId: null, members: [] } } : adminAccess(req);
+        if (access.status !== 200) throw new HttpError(access.status, access.status === 401 ? 'Sign in to view requests.' : 'Administrator access required.');
         if (origin && origin !== adminOrigin) throw new HttpError(403, 'Origin is not allowed.');
-        if (await tracking.handle(req, res, path, { adminOrigin, readJson, json, HttpError })) return;
-        if (path === '/api/admin/overview' && req.method === 'GET') return json(res, 200, overview(timestamp));
-        if (path === '/api/admin/applicants' && req.method === 'GET') return json(res, 200, directory(url.searchParams, timestamp));
+        const context = { adminOrigin, readJson: request => readJson(request, 16384), json, HttpError, timestamp,
+          searchParams: url.searchParams, staff: access.staff };
+        if (await tracking.handle(req, res, path, context)) return;
+        if (await planning.handle(req, res, path, context)) return;
+        if (await milestones.handle(req, res, path, context)) return;
+        if (path === '/api/admin/overview' && req.method === 'GET') {
+          return json(res, 200, { ...overview(timestamp), attention: tracking.attention(timestamp), planning: planning.summary(timestamp) });
+        }
+        if (path === '/api/admin/applicants' && req.method === 'GET') {
+          return json(res, 200, tracking.directory(url.searchParams, timestamp, access.staff));
+        }
         if (path === '/api/admin/requests' && req.method === 'GET') {
           const bounds = monthBounds(url.searchParams.get('month') ?? alaskaDate(timestamp).slice(0, 7));
           if (!bounds) throw new HttpError(400, 'Invalid month.');
@@ -272,7 +246,7 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
           return json(res, 200, { request: lookup.get(id) });
         }
       }
-      if (req.method === 'GET' && (path === '/' || ['/admin', '/admin/applicants', '/admin/calls'].includes(path))) {
+      if (req.method === 'GET' && (path === '/' || adminAssets.has(path + '/'))) {
         res.writeHead(302, { Location: path === '/' ? '/admin/' : path + '/' + url.search }); return res.end();
       }
       const asset = adminAssets.get(path);

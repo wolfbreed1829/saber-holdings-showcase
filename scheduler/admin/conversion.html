@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111414">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Conversion | Saber Holdings</title>
+    <link rel="stylesheet" href="/admin/dashboard.css">
+    <link rel="stylesheet" href="/admin/conversion.css">
+    <script type="module" src="/admin/conversion.mjs"></script>
+  </head>
+  <body>
+    <a class="console-skip" href="#main">Skip to report</a>
+    <div class="console">
+      <aside class="rail">
+        <a class="rail-brand" href="/admin/"><span class="brand-mark" aria-hidden="true"><i>S</i>H</span><span>Saber Holdings</span></a>
+        <nav class="rail-nav" aria-label="Staff navigation">
+          <a href="/admin/">Overview</a>
+          <a href="/admin/applicants/">Applicants</a>
+          <a href="/admin/calls/">Discovery calls</a>
+          <a href="/admin/planning/">Partnerships</a>
+          <a href="/admin/conversion/" aria-current="page">Conversion</a>
+        </nav>
+        <a id="logout" class="rail-exit" href="/.auth/logout?post_logout_redirect_uri=/admin/" hidden>Sign out</a>
+      </aside>
+      <main class="workspace conversion" id="main" tabindex="-1">
+        <header class="conversion-head">
+          <div><h1 id="heading">Applicant conversion</h1><p id="context"></p></div>
+          <a href="/admin/applicants/" id="back" hidden>Applicant directory</a>
+        </header>
+        <p id="notice" role="status">Checking staff access…</p>
+        <div class="actions" id="access" hidden>
+          <a id="login" href="/.auth/login/aad" hidden>Staff sign-in</a>
+          <button id="reload" type="button" hidden>Reload saved data</button>
+        </div>
+        <section id="report" aria-label="Conversion report" hidden>
+          <form id="cohort" class="cohort">
+            <label for="window">Signup period</label>
+            <select id="window" name="period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month" selected>Last 30 days</option><option value="year">Last 365 days</option></select>
+          </form>
+          <div class="report-panels">
+            <section class="conversion-panel">
+              <h2>Recorded milestones</h2>
+              <p>Share of applicants in this signup period who have a recorded date for each milestone.</p>
+              <table class="metrics"><thead><tr><th scope="col">Milestone</th><th scope="col">Applicants</th><th scope="col">Share</th></tr></thead><tbody id="milestone-rows"></tbody></table>
+              <p class="foot" id="coverage"></p>
+            </section>
+            <section class="conversion-panel">
+              <h2>Time between milestones</h2>
+              <p>Median time for applicants with both dates recorded.</p>
+              <table class="metrics"><thead><tr><th scope="col">Interval</th><th scope="col">Median</th><th scope="col">Records</th></tr></thead><tbody id="timing-rows"></tbody></table>
+              <p class="foot">Proposal and signing intervals use Alaska Standard Time calendar days.</p>
+            </section>
+            <section class="conversion-panel distribution">
+              <h2>Current review stages</h2>
+              <p>Where applicants from this signup period stand today.</p>
+              <dl id="stages"></dl>
+            </section>
+          </div>
+        </section>
+        <section id="editor" hidden>
+          <form id="edit-form" class="conversion-panel">
+            <h2>Contact and discovery</h2>
+            <p>Enter when each milestone happened in Alaska Standard Time (UTC−9). Leave unknown dates blank.</p>
+            <label for="first-response">First staff response</label>
+            <input type="datetime-local" id="first-response" step="1">
+            <label for="discovery">Discovery call completed</label>
+            <input type="datetime-local" id="discovery" step="1">
+            <div class="actions"><button type="submit" id="save">Save milestones</button></div>
+            <p role="status" id="feedback"></p>
+          </form>
+          <section class="conversion-panel">
+            <h2>Partnership milestones</h2>
+            <dl class="partnership-dates"><div><dt>Proposal sent</dt><dd id="proposal-date"></dd></div><div><dt>Partnership signed</dt><dd id="signed-date"></dd></div></dl>
+            <a class="panel-link" id="planning" href="/admin/planning/">Open partnership record</a>
+          </section>
+        </section>
+        <noscript><p>Enable JavaScript to open the staff report.</p></noscript>
+      </main>
+    </div>
+  </body>
+</html>
