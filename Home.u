@@ -1,0 +1,125 @@
+use lib.unison_base_7_20_0
+
+saberHoldings.home : Text
+saberHoldings.home =
+  """
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="theme-color" content="#030508">
+      <title>Saber Holdings</title>
+      <link rel="stylesheet" href="./style.css">
+      <link rel="stylesheet" href="./droplets.css" media="(prefers-reduced-motion: no-preference)">
+    </head>
+    <body>
+      <main class="screen" id="entrance" tabindex="-1">
+        <h1 class="wordmark">
+          <span class="studio">
+            <picture>
+              <source media="(max-aspect-ratio: 4/5)" srcset="./assets/phantom-studio-portrait.webp">
+              <img class="scene" src="./assets/phantom-studio.webp" alt="Saber Holdings" width="1672" height="941" fetchpriority="high">
+            </picture>
+            <span class="metal-drops" aria-hidden="true"><i></i><i></i></span>
+          </span>
+        </h1>
+        <a class="enter" href="./holdings.html"><span>Enter</span></a>
+        <input type="checkbox" class="motion-toggle" aria-label="Pause animation" title="Pause animation">
+        <footer class="signature">
+          <picture class="flame-loop">
+            <source media="(prefers-reduced-motion: no-preference)" srcset="./assets/saber-tech-flame-motion.webp">
+            <img src="./assets/saber-tech-flame.webp" alt="Saber Tech Inc" width="960" height="221">
+          </picture>
+          <img class="flame-still" src="./assets/saber-tech-flame.webp" alt="Saber Tech Inc" width="960" height="221">
+        </footer>
+      </main>
+    </body>
+  </html>
+  """
+
+saberHoldings.gallery : Text
+saberHoldings.gallery =
+  """
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="theme-color" content="#0b0b0b">
+      <title>Gallery | Saber Holdings</title>
+      <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="./gallery.css">
+    </head>
+    <body>
+      <main class="gallery" aria-labelledby="directory-gateway">
+        <header class="gallery-nav">
+          <a class="back" href="./">
+            <span class="monogram" aria-hidden="true"><i>S</i>H</span>
+            <span>Back to entrance</span>
+          </a>
+        </header>
+        <div class="sculpture" aria-hidden="true">
+          <img src="./assets/holding-sculpture.webp" width="1536" height="1024" alt="" fetchpriority="high">
+        </div>
+        <h1 class="directory-gateway" id="directory-gateway">
+          <a href="./directory.html">
+            <span>Company</span> <em>directory</em>
+            <span class="gateway-affordance" aria-hidden="true"></span>
+          </a>
+        </h1>
+      </main>
+    </body>
+  </html>
+  """
+
+saberHoldings.directory : Text
+saberHoldings.directory =
+  """
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="theme-color" content="#0b0b0b">
+      <title>Company Directory | Saber Holdings</title>
+      <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="./gallery.css">
+      <link rel="stylesheet" href="./directory.css">
+      <script defer src="./globe.js"></script>
+    </head>
+    <body>
+      <main class="atlas" aria-labelledby="atlas-title">
+        <header class="atlas-nav">
+          <a class="back" href="./holdings.html">
+            <span class="monogram" aria-hidden="true"><i>S</i>H</span>
+            <span>Back to gallery</span>
+          </a>
+        </header>
+        <h1 class="atlas-title" id="atlas-title"><span>Company</span> <em>directory</em></h1>
+        <div class="atlas-stage">
+          <canvas id="globe" width="800" height="800" aria-hidden="true"></canvas>
+          <div class="globe-fallback" aria-hidden="true"></div>
+        </div>
+        <ul class="companies" aria-label="Companies">
+          <li><a class="company-label" href="./portfolio/aetheris/">Aetheris Inc.</a></li>
+        </ul>
+        <button id="pause-globe" class="spin-control" type="button" hidden>Pause rotation</button>
+        <a class="atlas-credit" href="https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/">Earth imagery by NASA</a>
+      </main>
+    </body>
+  </html>
+  """
+
+saberHoldings.export : '{IO, Exception} ()
+saberHoldings.export = do
+  args = !IO.getArgs
+  writePage path page = FilePath.writeFileUtf8 (FilePath path) (page ++ "\n")
+  entranceOutput = Optional.getOrElse "index.html" (List.head args)
+  writePage entranceOutput saberHoldings.home
+  match args with
+    [_, galleryOutput] -> writePage galleryOutput saberHoldings.gallery
+    [_, galleryOutput, directoryOutput] ->
+      writePage galleryOutput saberHoldings.gallery
+      writePage directoryOutput saberHoldings.directory
+    _ -> ()
