@@ -183,11 +183,14 @@ function setupCalendar(form) {
     controls();
   });
 
-  async function loadMonth() {
+  async function loadMonth(findFirstAvailable = false) {
     readRequest?.abort();
     const request = new AbortController();
     readRequest = request;
-    const timeout = setTimeout(() => request.abort(), 15000);
+    const timeout = setTimeout(() => request.abort(), 90000);
+    const slowResponse = setTimeout(() => {
+      if (readRequest === request) status.textContent = 'Opening the calendar. Availability may take a moment to load.';
+    }, 7000);
     ready = false;
     retry.hidden = true;
     status.textContent = 'Checking availability…';
@@ -224,6 +227,10 @@ function setupCalendar(form) {
       chosenTime = previousTime;
       lastRead = Date.now();
       drawDays();
+      if (findFirstAvailable === true && !daySlots.size && isOpenMonth(shiftMonth(month, 1), now())) {
+        month = shiftMonth(month, 1);
+        return loadMonth(true);
+      }
       status.textContent = chosenTime ? dayName(chosenDay) + ' at ' + displayTime.format(new Date(chosenTime)) + ' Alaska Standard Time.'
         : chosenDay ? 'Choose a time for your call.'
         : daySlots.size ? 'Choose an available date.' : 'There are no available times this month.';
@@ -233,6 +240,7 @@ function setupCalendar(form) {
       retry.hidden = false;
       drawDays();
     } finally {
+      clearTimeout(slowResponse);
       clearTimeout(timeout);
       if (readRequest === request) readRequest = null;
     }
@@ -327,7 +335,7 @@ function setupCalendar(form) {
       drawDays();
     }
   });
-  loadMonth();
+  loadMonth(true);
 }
 
 const form = document.querySelector('#discovery-form');
