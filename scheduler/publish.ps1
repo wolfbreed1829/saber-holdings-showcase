@@ -6,7 +6,14 @@ $entries = @(
     'dist/discovery-schedule.mjs',
     'dist/discovery-contact.mjs',
     'scheduler/server.mjs',
+    'scheduler/applicant-tracking.mjs',
+    'scheduler/analytics.mjs',
     'scheduler/admin/index.html',
+    'scheduler/admin/dashboard.css',
+    'scheduler/admin/dashboard.mjs',
+    'scheduler/admin/applicants.html',
+    'scheduler/admin/applicants.mjs',
+    'scheduler/admin/calls.html',
     'scheduler/admin/admin.css',
     'scheduler/admin/admin.mjs'
 )

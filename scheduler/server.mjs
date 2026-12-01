@@ -5,6 +5,8 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { alaskaDate, isBookableStart, isOpenMonth, monthBounds } from '../dist/discovery-schedule.mjs';
 import { validPhone, validDescription } from '../dist/discovery-contact.mjs';
+import { createAnalytics } from './analytics.mjs';
+import { createApplicantTracking, reviewStages } from './applicant-tracking.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const publicOrigins = new Set([
@@ -13,6 +15,11 @@ const publicOrigins = new Set([
 ]);
 const adminAssets = new Map([
   ['/admin/', ['./admin/index.html', 'text/html; charset=utf-8']],
+  ['/admin/applicants/', ['./admin/applicants.html', 'text/html; charset=utf-8']],
+  ['/admin/calls/', ['./admin/calls.html', 'text/html; charset=utf-8']],
+  ['/admin/dashboard.css', ['./admin/dashboard.css', 'text/css; charset=utf-8']],
+  ['/admin/dashboard.mjs', ['./admin/dashboard.mjs', 'text/javascript; charset=utf-8']],
+  ['/admin/applicants.mjs', ['./admin/applicants.mjs', 'text/javascript; charset=utf-8']],
   ['/admin/admin.css', ['./admin/admin.css', 'text/css; charset=utf-8']],
   ['/admin/admin.mjs', ['./admin/admin.mjs', 'text/javascript; charset=utf-8']],
   ['/admin/discovery-contact.mjs', ['../dist/discovery-contact.mjs', 'text/javascript; charset=utf-8']]
@@ -80,6 +87,61 @@ function applicantFields(body) {
     start: new Date(instant).toISOString(), id: body.requestId.toLowerCase() };
 }
 
+function pageNumber(params, name, fallback, min, max) {
+  const raw = params.get(name);
+  if (raw === null) return fallback;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < min || value > max) {
+    throw new HttpError(400, 'Invalid ' + name + '.');
+  }
+  return value;
+}
+
+function createApplicantDirectory(db) {
+  const fold = value => (value ?? '').normalize('NFKC').toLowerCase();
+  db.function('contact_fold', { deterministic: true }, fold);
+  const matching = `
+    FROM requests r LEFT JOIN applicant_tracking t ON t.requestId = r.id
+    WHERE (:status = 'all' OR r.status = :status)
+      AND (:stage = 'all' OR COALESCE(t.stage, 'new') = :stage)
+      AND (:dueBy IS NULL OR (t.followUp <= :dueBy AND t.stage <> 'closed'))
+      AND (:q = '' OR instr(contact_fold(r.name), :q) > 0
+          OR instr(contact_fold(r.email), :q) > 0 OR instr(contact_fold(r.phone), :q) > 0)
+  `;
+  const count = db.prepare('SELECT count(*) AS total ' + matching);
+  const list = db.prepare(`
+    SELECT r.id, r.name, r.email, r.phone, r.description, r.start, r.status, r.createdAt,
+      COALESCE(t.stage, 'new') AS stage, t.followUp, COALESCE(t.note, '') AS note, COALESCE(t.version, 0) AS version
+    ` + matching + ' ORDER BY r.createdAt DESC, r.id DESC LIMIT :limit OFFSET :offset');
+  return function directory(params, timestamp) {
+    const text = (params.get('q') ?? '').trim();
+    const status = params.get('status') || 'all';
+    const stage = params.get('stage') || 'all';
+    const followUp = params.get('followUp') || 'all';
+    if (text.length > 254) throw new HttpError(400, 'Search is limited to 254 characters.');
+    if (!['all', 'requested', 'confirmed', 'cancelled'].includes(status)) throw new HttpError(400, 'Invalid call status.');
+    if (stage !== 'all' && !reviewStages.includes(stage)) throw new HttpError(400, 'Invalid review stage.');
+    if (followUp !== 'all' && followUp !== 'due') throw new HttpError(400, 'Invalid follow-up filter.');
+    const limit = pageNumber(params, 'limit', 25, 1, 100);
+    const offset = pageNumber(params, 'offset', 0, 0, Number.MAX_SAFE_INTEGER);
+    const filters = { q: fold(text), status, stage, dueBy: followUp === 'due' ? alaskaDate(timestamp) : null };
+    // A single read snapshot keeps the count and the page consistent during writes.
+    let total, rows;
+    db.exec('BEGIN');
+    try {
+      total = count.get(filters).total;
+      rows = list.all({ ...filters, limit, offset });
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    const applicants = rows.map(({ stage, followUp, note, version, ...row }) =>
+      ({ ...row, tracking: { stage, followUp, note, version } }));
+    return { now: new Date(timestamp).toISOString(), applicants, total, limit, offset };
+  };
+}
+
 export function createScheduler({ databasePath = ':memory:', adminStatus = azureAdminStatus, now = Date.now,
   adminOrigin = 'https://saber-holdings-discovery.azurewebsites.net' } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -98,6 +160,7 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
       );
       CREATE UNIQUE INDEX IF NOT EXISTS held_slots ON requests(start) WHERE status <> 'cancelled';
       CREATE INDEX IF NOT EXISTS requests_month ON requests(start);
+      CREATE INDEX IF NOT EXISTS requests_received ON requests(createdAt DESC, id DESC);
     `);
     // NULL identifies details the earlier form never collected. The schema lock keeps
     // column discovery and both additive migrations atomic across overlapping startups.
@@ -109,6 +172,9 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
     db.close(); // Closing rolls back an incomplete migration.
     throw error;
   }
+  const tracking = createApplicantTracking(db);
+  const overview = createAnalytics(db);
+  const directory = createApplicantDirectory(db);
   const lookup = db.prepare('SELECT ' + fields + ' FROM requests WHERE id = ?');
   const booked = db.prepare("SELECT start FROM requests WHERE start >= ? AND start < ? AND status <> 'cancelled' ORDER BY start");
   const list = db.prepare('SELECT ' + fields + ' FROM requests WHERE start >= ? AND start < ? ORDER BY start, createdAt');
@@ -179,6 +245,9 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
         const access = adminStatus(req);
         if (access !== 200) throw new HttpError(access, access === 401 ? 'Sign in to view requests.' : 'Administrator access required.');
         if (origin && origin !== adminOrigin) throw new HttpError(403, 'Origin is not allowed.');
+        if (await tracking.handle(req, res, path, { adminOrigin, readJson, json, HttpError })) return;
+        if (path === '/api/admin/overview' && req.method === 'GET') return json(res, 200, overview(timestamp));
+        if (path === '/api/admin/applicants' && req.method === 'GET') return json(res, 200, directory(url.searchParams, timestamp));
         if (path === '/api/admin/requests' && req.method === 'GET') {
           const bounds = monthBounds(url.searchParams.get('month') ?? alaskaDate(timestamp).slice(0, 7));
           if (!bounds) throw new HttpError(400, 'Invalid month.');
@@ -196,8 +265,8 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
           return json(res, 200, { request: lookup.get(id) });
         }
       }
-      if (req.method === 'GET' && (path === '/admin' || path === '/')) {
-        res.writeHead(302, { Location: '/admin/' }); return res.end();
+      if (req.method === 'GET' && (path === '/' || ['/admin', '/admin/applicants', '/admin/calls'].includes(path))) {
+        res.writeHead(302, { Location: path === '/' ? '/admin/' : path + '/' + url.search }); return res.end();
       }
       const asset = adminAssets.get(path);
       if (req.method === 'GET' && asset) {

@@ -1,4 +1,4 @@
-import { dialablePhone } from './discovery-contact.mjs';
+import { dialablePhone } from '/admin/discovery-contact.mjs';
 
 const byId = (id) => document.getElementById(id);
 const alaskaTime = { timeZone: 'Etc/GMT+9' };
@@ -165,7 +165,7 @@ async function loadRequests(announcement = '') {
     const response = await fetch('/api/admin/requests?month=' + encodeURIComponent(month), {
       ...fetchOptions, signal: controller.signal, headers: { Accept: 'application/json' }
     });
-    if (!checkAccess(response)) return;
+    if (controller.signal.aborted || !checkAccess(response)) return;
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (controller.signal.aborted) return;
@@ -216,7 +216,7 @@ async function changeStatus(id, status) {
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
     });
-    if (!checkAccess(response)) return;
+    if (controller.signal.aborted || !checkAccess(response)) return;
     if (response.status === 409) {
       await loadRequests('This request changed. The list has been refreshed.');
       return;

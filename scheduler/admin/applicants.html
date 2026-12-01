@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#101313">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Applicants | Saber Holdings</title>
+    <link rel="stylesheet" href="/admin/dashboard.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script type="module" src="/admin/applicants.mjs"></script>
+  </head>
+  <body class="ops">
+    <a class="ops-skip" href="#main">Skip to content</a>
+    <div class="console">
+      <aside class="rail">
+        <a class="rail-brand" href="/admin/"><span class="brand-mark" aria-hidden="true"><i>S</i>H</span><span>Saber Holdings</span></a>
+        <nav class="rail-nav" aria-label="Staff navigation">
+          <a href="/admin/">Overview</a>
+          <a href="/admin/applicants/" aria-current="page">Applicants</a>
+          <a href="/admin/calls/">Discovery calls</a>
+        </nav>
+        <a class="rail-exit" id="logout" href="/.auth/logout?post_logout_redirect_uri=/admin/" hidden>Sign out</a>
+      </aside>
+      <main class="workspace" id="main">
+        <div class="ops-heading"><h1>Applicants</h1><a class="quiet-link" href="/admin/calls/">Discovery calls</a></div>
+        <p class="zone">Review founder applications, track progress, and plan your next follow-up.</p>
+        <p id="notice" class="notice" role="status" aria-live="polite">Checking access…</p>
+        <section id="access" class="access" aria-labelledby="access-title" hidden><h2 id="access-title"></h2><p id="access-message"></p><a id="login" class="button" href="/.auth/login/aad?post_login_redirect_uri=/admin/applicants/" hidden>Staff sign-in</a></section>
+        <button id="retry" type="button" hidden>Try again</button>
+        <section id="directory" aria-label="Applicant directory" hidden>
+          <form id="filters" class="filters" role="search">
+            <label>Find an applicant<input type="search" name="q" autocomplete="off" maxlength="254" placeholder="Name, email or phone"></label>
+            <label>Review stage<select name="stage">
+              <option value="">All stages</option><option value="new">New</option><option value="review">In review</option><option value="discovery">Discovery</option><option value="partnership">Partnership review</option><option value="closed">Closed</option>
+            </select></label>
+            <label>Call status<select name="status"><option value="">All call statuses</option><option value="requested">Requested</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></label>
+            <button type="submit">Search</button>
+            <label class="due-control"><input type="checkbox" name="followUp" value="due"> Follow-up due</label>
+          </form>
+          <div class="results-heading"><h2>Applications</h2><p id="count" role="status"></p></div>
+          <div class="col-labels" aria-hidden="true"><span>Applicant</span><span>Review stage</span><span>Discovery call</span><span></span></div>
+          <div id="applicants"></div>
+          <p id="empty" hidden></p>
+          <nav class="pagination" aria-label="Application pages"><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button></nav>
+        </section>
+        <noscript><p>Enable JavaScript to view the applicant directory.</p></noscript>
+      </main>
+    </div>
+    <template id="applicant-template">
+      <details class="applicant">
+        <summary>
+          <span class="summary-person"><strong data-name></strong><span class="received" data-received></span></span>
+          <span class="summary-stage"><span class="stage-value" data-stage></span><span class="follow-date" data-follow></span></span>
+          <span class="summary-call"><span class="call-label" data-status></span><time data-call></time></span>
+        </summary>
+        <div class="record-details">
+          <dl class="record-contact" aria-label="Applicant details">
+            <div><dt>Email</dt><dd data-email></dd></div>
+            <div><dt>Phone</dt><dd data-phone></dd></div>
+            <div><dt>Founder’s description</dt><dd data-description class="description-copy"></dd></div>
+          </dl>
+          <form class="tracking-form">
+            <label>Review stage<select name="stage" required></select></label>
+            <label>Next follow-up <input name="followUp" type="date" min="1000-01-01" max="9999-12-31"></label>
+            <label class="note-field">Staff note<textarea name="note" maxlength="1000" rows="3"></textarea></label>
+            <div class="conflict" hidden>
+              <strong>Another staff member updated this applicant.</strong>
+              <p>Compare the saved details below with your edits above.</p>
+              <dl>
+                <div><dt>Saved review stage</dt><dd data-saved-stage></dd></div>
+                <div><dt>Saved follow-up</dt><dd data-saved-date></dd></div>
+                <div><dt>Saved staff note</dt><dd data-saved-note></dd></div>
+              </dl>
+              <button type="button" data-use-saved>Use saved details</button>
+              <button type="button" data-keep-edits>Keep my edits</button>
+            </div>
+            <div class="edit-actions"><button type="submit">Save tracking</button></div>
+            <p class="edit-feedback" role="status"></p>
+          </form>
+        </div>
+      </details>
+    </template>
+    
+  </body>
+</html>
