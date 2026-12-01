@@ -1,0 +1,115 @@
+.partnership {
+  --graphite-face: linear-gradient(180deg, #343431 0%, #2a2b29 41%, #222321 49%, #181a18 53%, #282824 100%);
+  --champagne-face: linear-gradient(178deg, #f2e4ce 0%, #dcc6a5 36%, #d2bb98 48%, #bca17b 52%, #ddc5a1 92%, #e9d8bc 100%);
+  --metal-face: var(--graphite-face);
+  --metal-shine: rgb(239 223 194 / 9%);
+  --metal-rim: #777065;
+  --metal-edge: rgb(255 245 221 / 18%);
+  --metal-ink: #f5eee3;
+}
+
+.partnership :is(.primary-cta, .secondary-cta, .reading-next, .portfolio-entry, .admin-suite, .menu-toggle, .nav-shortcuts a, .discovery-form button),
+.partnership .discovery-form .calendar-day[aria-pressed="true"],
+.partnership .discovery-form button:enabled:hover,
+.partnership .discovery-form .calendar-day[aria-pressed="true"]:enabled:hover {
+  border: 1px solid var(--metal-rim);
+  border-radius: .25rem;
+  background:
+    linear-gradient(108deg, transparent 13%, var(--metal-shine) 30%, transparent 43%, transparent 67%, var(--metal-shine) 83%, transparent 97%) 34% center / 165% 100%,
+    var(--metal-face);
+  color: var(--metal-ink);
+  box-shadow: inset 0 1px 0 var(--metal-edge), inset 0 -1px 0 rgb(8 8 7 / 38%), 0 2px 4px rgb(0 0 0 / 18%);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-position .32s ease-out, border-color .2s ease-out, box-shadow .2s ease-out;
+}
+
+.partnership :is(.primary-cta, .contact-fields button[type="submit"], .discovery-form .calendar-day[aria-pressed="true"]) {
+  --metal-face: var(--champagne-face);
+  --metal-shine: rgb(255 251 239 / 54%);
+  --metal-rim: #d8c5a6;
+  --metal-edge: rgb(255 255 245 / 80%);
+  --metal-ink: #211a10;
+}
+
+.partnership :is(.primary-cta, .secondary-cta, .reading-next, .admin-suite, .menu-toggle, .nav-shortcuts a, .discovery-form [data-stage-back]) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  padding: .64rem 1rem;
+  font: 600 .92rem/1.3 "Segoe UI", Arial, sans-serif;
+  text-align: center;
+}
+
+.partnership :is(.primary-cta, .secondary-cta, .reading-next, .contact-fields button[type="submit"]) {
+  min-height: 48px;
+  padding: .72rem 1.25rem;
+}
+
+.partnership .portfolio-entry { padding: 1rem 1.1rem; }
+.partnership .portfolio-entry .focus { color: #d6cfc2; }
+.partnership .discovery-form .calendar-day { --metal-shine: rgb(239 223 194 / 6%); }
+.partnership .discovery-form .calendar-day[aria-pressed="true"] { --metal-shine: rgb(255 251 239 / 45%); }
+
+@media (min-width: 51.01rem) {
+  .partnership .nav-actions, .partnership .nav-shortcuts { gap: 0; }
+  .partnership .nav-actions .menu-toggle { border-radius: .25rem 0 0 .25rem; }
+  .partnership .nav-shortcuts a { border-left: 0; border-radius: 0; --metal-rim: #5e5b51; }
+  .partnership .nav-shortcuts a:last-child { border-radius: 0 .25rem .25rem 0; }
+  .partnership .nav-shortcuts a[aria-current="page"] { color: #f1d29d; box-shadow: inset 0 -2px #c2a373; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .partnership :is(.primary-cta, .secondary-cta, .reading-next, .portfolio-entry, .admin-suite, .menu-toggle, .nav-shortcuts a):hover,
+  .partnership .discovery-form button:enabled:hover,
+  .partnership .discovery-form .calendar-day[aria-pressed="true"]:enabled:hover {
+    background-position: 78% center, center;
+    border-color: #d5c2a2;
+    box-shadow: inset 0 1px 0 var(--metal-edge), inset 0 -1px 0 rgb(8 8 7 / 30%), 0 3px 8px rgb(0 0 0 / 26%);
+  }
+}
+
+.partnership :is(.primary-cta, .secondary-cta, .reading-next, .portfolio-entry, .admin-suite, .menu-toggle, .nav-shortcuts a, .discovery-form button):focus-visible {
+  outline: 2px solid #f6d99f;
+  outline-offset: 3px;
+}
+
+.partnership .discovery-form button:disabled {
+  border-color: #44443d;
+  background: #242521;
+  box-shadow: none;
+  color: #a39e91;
+  cursor: default;
+}
+
+.partnership .discovery-form .calendar-day:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #918e84;
+}
+
+@media (max-width: 30rem) {
+  .partnership :is(.admin-suite, .menu-toggle) { padding-inline: .68rem; font-size: .87rem; }
+  .partnership .discovery-form [data-stage-back] { padding-inline: .65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partnership :is(.primary-cta, .secondary-cta, .reading-next, .portfolio-entry, .admin-suite, .menu-toggle, .nav-shortcuts a, .discovery-form button),
+  .partnership .discovery-form button:enabled:hover,
+  .partnership .discovery-form .calendar-day[aria-pressed="true"]:enabled:hover { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .partnership :is(.primary-cta, .secondary-cta, .reading-next, .portfolio-entry, .admin-suite, .menu-toggle, .nav-shortcuts a, .discovery-form button),
+  .partnership .discovery-form button:enabled:hover,
+  .partnership .discovery-form .calendar-day[aria-pressed="true"]:enabled:hover {
+    border-color: ButtonText;
+    background: ButtonFace;
+    box-shadow: none;
+    color: ButtonText;
+  }
+  .partnership .discovery-form .calendar-day[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .partnership .discovery-form button:disabled { color: GrayText; border-color: GrayText; }
+}

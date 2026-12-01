@@ -115,23 +115,15 @@ saberHoldings.directory =
   </html>
   """
 
-saberHoldings.partnershipNav : Text -> Text
-saberHoldings.partnershipNav active =
-  link page label =
-    current = if page == active then " aria-current=\"page\"" else ""
-    "<a href=\"./" ++ page ++ ".html\"" ++ current ++ ">" ++ label ++ "</a>"
-  Text.join "\n"
-    [ link "apply" "Overview"
-    , link "why-saber-tech" "Why Saber Tech"
-    , link "equity-stake" "Our stake"
-    , link "company-leadership" "You lead"
-    , link "investment-portfolio" "Portfolio"
-    , link "discovery" "Discovery call"
-    ]
+saberHoldings.partnershipLink : Text -> Text -> Text -> Text
+saberHoldings.partnershipLink active page label =
+  current = if page == active then " aria-current=\"page\"" else ""
+  "<a href=\"./" ++ page ++ ".html\"" ++ current ++ ">" ++ label ++ "</a>"
 
 saberHoldings.partnershipPage : Text -> Text -> Text -> Text -> Text
 saberHoldings.partnershipPage active title extraHead content =
-  links = saberHoldings.partnershipNav active
+  link = saberHoldings.partnershipLink active
+  shortcuts = Text.join "\n" [link "investment-portfolio" "Portfolio", link "discovery" "Discovery call"]
   Text.join "\n"
     [ """
       <!doctype html>
@@ -144,6 +136,8 @@ saberHoldings.partnershipPage active title extraHead content =
         <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="./gallery.css">
         <link rel="stylesheet" href="./apply.css">
+        <link rel="stylesheet" href="./partnership-controls.css">
+        <script type="module" src="./partnership-nav.mjs"></script>
       """
     , "<title>" ++ title ++ " | Saber Holdings</title>"
     , extraHead
@@ -152,23 +146,34 @@ saberHoldings.partnershipPage active title extraHead content =
       <body class="partnership">
         <a class="skip-link" href="#main">Skip to content</a>
         <header class="apply-nav">
-          <a class="back" href="./holdings.html">
+          <a class="back" href="./holdings.html" aria-label="Saber Holdings gallery">
             <span class="monogram" aria-hidden="true"><i>S</i>H</span>
-            <span>Back to gallery</span>
+            <span class="brand-name">Saber Holdings</span>
           </a>
-          <nav class="section-nav desktop-pages" aria-label="Founder pages">
+          <div class="nav-actions">
+            <details class="guide-nav">
+              <summary class="menu-toggle"><span class="wide-label">Partnership guide</span><span class="narrow-label">Menu</span></summary>
+              <nav class="guide-links" aria-label="Partnership guide">
       """
-    , links
+    , link "apply" "Partnership overview"
+    , link "why-saber-tech" "Why Saber Tech"
+    , link "equity-stake" "How equity is determined"
+    , link "company-leadership" "Your role as founder"
+    , "<div class=\"menu-shortcuts\">" ++ shortcuts
     , """
-          </nav>
-          <details class="mobile-pages">
-            <summary>Pages</summary>
-            <nav aria-label="Founder pages">
+                  <a class="admin-suite" href="https://saber-holdings-discovery.azurewebsites.net/admin/">Admin suite</a>
+                </div>
       """
-    , links
+    , """
+                <a class="gallery-return" href="./holdings.html">Back to gallery</a>
+              </nav>
+            </details>
+            <nav class="nav-shortcuts" aria-label="Founder pages">
+      """
+    , shortcuts
     , """
             </nav>
-          </details>
+          </div>
           <a class="admin-suite" href="https://saber-holdings-discovery.azurewebsites.net/admin/">Admin suite</a>
         </header>
         <main id="main">
@@ -197,9 +202,13 @@ saberHoldings.application =
     """
     <section class="apply-hero" id="partnership" aria-labelledby="founder-title">
       <div class="hero-copy">
-        <h1 id="founder-title">Build the business you know <em>should exist</em></h1>
-        <p>Maybe you’ve spent years working in an industry and keep running into a problem you know how to solve. You can picture the product. You know who would use it. What’s kept you from starting is the cost of building the software it would take to serve that first customer.</p>
-        <a class="primary-cta" href="./why-saber-tech.html">Explore a vested partnership</a>
+        <p class="hero-topic">Software for equity</p>
+        <h1 id="founder-title">Build the business<br>you know <em>should exist</em></h1>
+        <p class="hero-intro">You bring the industry knowledge and lead the company. Saber Tech Inc. builds the software your startup needs in exchange for an agreed equity stake.</p>
+        <div class="hero-actions">
+          <a class="primary-cta" href="./why-saber-tech.html">Explore a vested partnership</a>
+          <a class="secondary-cta" href="./discovery.html">Request a discovery call</a>
+        </div>
       </div>
       <div class="hero-art" aria-hidden="true">
         <img src="./assets/holding-sculpture.webp" alt="" width="1536" height="1024">
@@ -217,6 +226,7 @@ saberHoldings.whySaber =
       <div class="reading-copy">
         <div class="story-copy">
           <p><strong>Saber Tech Inc. provides 100% of your startup’s software needs in exchange for an equity stake based on the development your business requires.</strong> You bring the vision, the industry knowledge, and the direction. We bring the engineers and build the software, from the product your customers use to the systems your team relies on for scheduling, billing, and daily operations.</p>
+          <p>Maybe you’ve spent years working in an industry and keep running into a problem you know how to solve. You can picture the product. You know who would use it. What’s kept you from starting is the cost of building the software it would take to serve that first customer.</p>
         </div>
         <a class="reading-next" href="./equity-stake.html">How we determine our stake</a>
       </div>
