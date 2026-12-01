@@ -4,18 +4,20 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { alaskaDate, isBookableStart, isOpenMonth, monthBounds } from '../dist/discovery-schedule.mjs';
+import { validPhone, validDescription } from '../dist/discovery-contact.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const publicOrigins = new Set([
-  'https://wolfbreed1829.github.io', 'https://saber-holdings.littlecrowsbe.chatgpt.site',
+  'https://holding.sabertechusa.com', 'https://wolfbreed1829.github.io', 'https://saber-holdings.littlecrowsbe.chatgpt.site',
   'http://localhost:5248', 'http://127.0.0.1:5248'
 ]);
 const adminAssets = new Map([
-  ['/admin/', ['index.html', 'text/html; charset=utf-8']],
-  ['/admin/admin.css', ['admin.css', 'text/css; charset=utf-8']],
-  ['/admin/admin.mjs', ['admin.mjs', 'text/javascript; charset=utf-8']]
+  ['/admin/', ['./admin/index.html', 'text/html; charset=utf-8']],
+  ['/admin/admin.css', ['./admin/admin.css', 'text/css; charset=utf-8']],
+  ['/admin/admin.mjs', ['./admin/admin.mjs', 'text/javascript; charset=utf-8']],
+  ['/admin/discovery-contact.mjs', ['../dist/discovery-contact.mjs', 'text/javascript; charset=utf-8']]
 ]);
-const fields = 'id, name, email, start, status, createdAt';
+const fields = 'id, name, email, phone, description, start, status, createdAt';
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -70,7 +72,12 @@ function applicantFields(body) {
   if (!uuid.test(body.requestId) || typeof body.start !== 'string') throw new HttpError(422, 'Invalid request or time.');
   const instant = Date.parse(body.start);
   if (!Number.isFinite(instant)) throw new HttpError(422, 'Invalid time.');
-  return { name, email, start: new Date(instant).toISOString(), id: body.requestId.toLowerCase() };
+  if (body.phone !== undefined || body.description !== undefined) {
+    if (!validPhone(body.phone)) throw new HttpError(422, 'Enter a valid phone number.');
+    if (!validDescription(body.description)) throw new HttpError(422, 'Enter a short description of up to 500 characters.');
+  }
+  return { name, email, phone: body.phone?.trim() ?? null, description: body.description?.trim() ?? null,
+    start: new Date(instant).toISOString(), id: body.requestId.toLowerCase() };
 }
 
 export function createScheduler({ databasePath = ':memory:', adminStatus = azureAdminStatus, now = Date.now,
@@ -78,21 +85,34 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
   // The F1 host has one instance. Keep the rollback journal beside the database on persistent storage.
-  db.exec(`
-    PRAGMA journal_mode=DELETE;
-    PRAGMA busy_timeout=5000;
-    CREATE TABLE IF NOT EXISTS requests (
-      id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
-      start TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('requested','confirmed','cancelled')),
-      createdAt TEXT NOT NULL
-    );
-    CREATE UNIQUE INDEX IF NOT EXISTS held_slots ON requests(start) WHERE status <> 'cancelled';
-    CREATE INDEX IF NOT EXISTS requests_month ON requests(start);
-  `);
+  try {
+    db.exec(`
+      PRAGMA busy_timeout=5000;
+      PRAGMA journal_mode=DELETE;
+      BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS requests (
+        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
+        phone TEXT, description TEXT,
+        start TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('requested','confirmed','cancelled')),
+        createdAt TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS held_slots ON requests(start) WHERE status <> 'cancelled';
+      CREATE INDEX IF NOT EXISTS requests_month ON requests(start);
+    `);
+    // NULL identifies details the earlier form never collected. The schema lock keeps
+    // column discovery and both additive migrations atomic across overlapping startups.
+    const columns = new Set(db.prepare('PRAGMA table_info(requests)').all().map(row => row.name));
+    if (!columns.has('phone')) db.exec('ALTER TABLE requests ADD COLUMN phone TEXT');
+    if (!columns.has('description')) db.exec('ALTER TABLE requests ADD COLUMN description TEXT');
+    db.exec('COMMIT');
+  } catch (error) {
+    db.close(); // Closing rolls back an incomplete migration.
+    throw error;
+  }
   const lookup = db.prepare('SELECT ' + fields + ' FROM requests WHERE id = ?');
   const booked = db.prepare("SELECT start FROM requests WHERE start >= ? AND start < ? AND status <> 'cancelled' ORDER BY start");
   const list = db.prepare('SELECT ' + fields + ' FROM requests WHERE start >= ? AND start < ? ORDER BY start, createdAt');
-  const insert = db.prepare("INSERT INTO requests (id,name,email,start,status,createdAt) VALUES (?,?,?,?,'requested',?) ON CONFLICT DO NOTHING");
+  const insert = db.prepare("INSERT INTO requests (id,name,email,phone,description,start,status,createdAt) VALUES (?,?,?,?,?,?,'requested',?) ON CONFLICT DO NOTHING");
   const update = db.prepare("UPDATE requests SET status = ? WHERE id = ? AND status <> 'cancelled'");
   const recent = db.prepare("SELECT count(*) AS n FROM requests WHERE email = ? COLLATE NOCASE AND createdAt >= ?");
   const rateWindows = new Map();
@@ -110,15 +130,19 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
     }
   }
   function reserve(body, timestamp) {
-    const { name, email, start, id } = applicantFields(body);
+    const { name, email, phone, description, start, id } = applicantFields(body);
+    const sameRequest = row => row && row.status !== 'cancelled' && row.start === start &&
+      row.name === name && row.email === email && row.phone === phone && row.description === description;
     const previous = lookup.get(id);
     if (previous) {
-      if (previous.status !== 'cancelled' && previous.start === start && previous.name === name && previous.email === email) return;
+      if (sameRequest(previous)) return;
       throw new HttpError(409, 'This request has changed. Select an available time.');
     }
+    if (phone === null || description === null) throw new HttpError(422, 'Enter a phone number and a short description.');
     if (!isBookableStart(body.start, timestamp)) throw new HttpError(422, 'Choose a future time during discovery hours.');
     if (recent.get(email, new Date(timestamp - 3600000).toISOString()).n >= 6) throw new HttpError(429, 'Please try again later.');
-    if (!insert.run(id, name, email, start, new Date(timestamp).toISOString()).changes) {
+    if (!insert.run(id, name, email, phone, description, start, new Date(timestamp).toISOString()).changes) {
+      if (sameRequest(lookup.get(id))) return;
       throw new HttpError(409, 'This time is already held. Choose another time.');
     }
   }
@@ -178,7 +202,7 @@ export function createScheduler({ databasePath = ':memory:', adminStatus = azure
       const asset = adminAssets.get(path);
       if (req.method === 'GET' && asset) {
         res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-        const bytes = readFileSync(new URL('./admin/' + asset[0], import.meta.url));
+        const bytes = readFileSync(new URL(asset[0], import.meta.url));
         res.writeHead(200, { 'Content-Type': asset[1] }); return res.end(bytes);
       }
       throw new HttpError(404, 'Not found.');

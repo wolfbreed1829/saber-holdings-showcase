@@ -1,4 +1,5 @@
 import { alaskaDate, isBookableStart, isOpenMonth, scheduleHoliday, shiftMonth, slotsForDate } from './discovery-schedule.mjs';
+import { validPhone, validDescription } from './discovery-contact.mjs';
 
 const displayMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 const displayDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -17,6 +18,13 @@ function setupCalendar(form) {
   const retry = find('[data-calendar-retry]');
   const formStatus = find('[data-form-status]');
   const submit = find('[type=submit]');
+  const scheduleFields = find('.schedule-fields');
+  const contactFields = find('.contact-fields');
+  const nextStage = find('[data-stage-next]');
+  const back = find('[data-stage-back]');
+  const selectedCall = find('[data-selected-call]');
+  const contactInputs = ['name', 'email', 'phone', 'description'].map(key => form.elements[key]);
+  let onDetails = false;
   const api = form.dataset.apiBase?.trim().replace(/\/+$/, '');
   let clockOffset = 0;
   const now = () => Date.now() + clockOffset;
@@ -32,7 +40,6 @@ function setupCalendar(form) {
   let uncertain = false;
   let readRequest;
   let lastRead = 0;
-  form.elements.name.addEventListener('input', () => form.elements.name.setCustomValidity(''));
 
   function clearAttempt() {
     attempt = null;
@@ -40,36 +47,56 @@ function setupCalendar(form) {
     formStatus.textContent = '';
     controls();
   }
-  form.elements.name.addEventListener('input', clearAttempt);
-  form.elements.email.addEventListener('input', clearAttempt);
+  for (const field of contactInputs) {
+    field.addEventListener('input', () => {
+      field.setCustomValidity('');
+      clearAttempt();
+    });
+  }
+
+  function startLabel(start) {
+    return dayName(alaskaDate(Date.parse(start))) + ' at ' +
+      displayTime.format(new Date(start)) + ' Alaska Standard Time';
+  }
+
+  function showStage(details, focus = true) {
+    onDetails = details;
+    scheduleFields.hidden = details;
+    contactFields.hidden = !details;
+    contactFields.disabled = !details;
+    selectedCall.textContent = details && chosenTime ? startLabel(chosenTime) : '';
+    controls();
+    if (focus) (details ? contactFields : scheduleFields).querySelector('legend').focus();
+  }
+
+  nextStage.addEventListener('click', () => {
+    if (!sending && ready && chosenTime && !booked) showStage(true);
+  });
+  back.addEventListener('click', () => {
+    if (!sending && !booked) showStage(false);
+  });
 
   function controls() {
-    submit.disabled = sending || booked || (!uncertain && (!ready || !chosenTime));
+    const canContinue = !sending && !booked && ready && !!chosenTime;
+    nextStage.disabled = !canContinue;
+    back.disabled = sending || booked;
+    submit.disabled = !onDetails || (!canContinue && !(uncertain && !sending && !booked));
     submit.textContent = booked ? 'Request received' : uncertain ? 'Retry request' : 'Request discovery call';
     prev.disabled = sending || booked || !isOpenMonth(shiftMonth(month, -1), now());
     next.disabled = sending || booked || !isOpenMonth(shiftMonth(month, 1), now());
-    form.elements.name.readOnly = form.elements.email.readOnly = sending;
+    for (const field of contactInputs) field.readOnly = sending;
     form.setAttribute('aria-busy', String(sending));
   }
 
   function drawTimes() {
-    const focusedTime = times.contains(document.activeElement) ? document.activeElement.dataset.start : null;
-    times.replaceChildren();
-    slotHeading.textContent = chosenDay ? dayName(chosenDay) : 'Available times';
-    for (const start of daySlots.get(chosenDay) ?? []) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'calendar-slot';
-      button.dataset.start = start;
-      button.textContent = displayTime.format(new Date(start));
-      button.setAttribute('aria-pressed', String(chosenTime === start));
-      button.disabled = sending || booked;
-      times.append(button);
-    }
-    if (focusedTime) {
-      const focus = times.querySelector('[data-start="' + focusedTime + '"]:enabled') || times.querySelector('button:enabled');
-      focus?.focus({ preventScroll: true });
-    }
+    const available = daySlots.get(chosenDay) ?? [];
+    const first = new Option(chosenDay ? 'Select a time' : 'Select a date first', '');
+    first.disabled = true;
+    const options = available.map(start => new Option(displayTime.format(new Date(start)), start));
+    times.replaceChildren(first, ...options);
+    times.value = chosenTime;
+    times.disabled = !ready || !available.length || sending || booked;
+    slotHeading.textContent = chosenDay ? 'Call time · ' + dayName(chosenDay) : 'Call time';
     controls();
   }
 
@@ -167,19 +194,17 @@ function setupCalendar(form) {
       target.focus();
     }
   });
-  times.addEventListener('click', event => {
-    const button = event.target.closest('button[data-start]');
-    if (!button || !ready || sending || booked) return;
-    if (!isBookableStart(button.dataset.start, now())) {
-      formStatus.textContent = 'That time has passed. Choose another time.';
+  times.addEventListener('change', () => {
+    const start = times.value;
+    if (!ready || sending || booked || !start) return;
+    if (!isBookableStart(start, now())) {
+      status.textContent = 'That time has passed. Choose another time.';
       loadMonth();
       return;
     }
-    if (chosenTime !== button.dataset.start) clearAttempt();
-    chosenTime = button.dataset.start;
-    times.querySelectorAll('button').forEach(slot => slot.setAttribute('aria-pressed', String(slot === button)));
-    status.textContent = dayName(chosenDay) + ' at ' + button.textContent + ' Alaska Standard Time.';
-    formStatus.textContent = '';
+    if (chosenTime !== start) clearAttempt();
+    chosenTime = start;
+    status.textContent = '';
     controls();
   });
 
@@ -227,6 +252,10 @@ function setupCalendar(form) {
       chosenTime = previousTime;
       lastRead = Date.now();
       drawDays();
+      if (onDetails && !chosenTime && !uncertain) {
+        showStage(false);
+        formStatus.textContent = 'Your selected time is no longer available. Choose another time.';
+      }
       if (findFirstAvailable === true && !daySlots.size && isOpenMonth(shiftMonth(month, 1), now())) {
         month = shiftMonth(month, 1);
         return loadMonth(true);
@@ -238,6 +267,7 @@ function setupCalendar(form) {
       if (readRequest !== request) return;
       status.textContent = 'Availability could not be loaded. Try again to see open dates.';
       retry.hidden = false;
+      if (onDetails && !uncertain) showStage(false);
       drawDays();
     } finally {
       clearTimeout(slowResponse);
@@ -271,7 +301,10 @@ function setupCalendar(form) {
       } else {
         const previous = chosenTime;
         drawDays();
-        if (previous && !chosenTime) status.textContent = 'That time has passed. Choose another time.';
+        if (previous && !chosenTime) {
+          showStage(false);
+          status.textContent = 'That time has passed. Choose another time.';
+        }
       }
     }
     previousHalfHour = halfHour;
@@ -279,20 +312,26 @@ function setupCalendar(form) {
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending || booked || (!uncertain && (!ready || !chosenTime))) return;
+    if (!onDetails || sending || booked || (!uncertain && (!ready || !chosenTime))) return;
     const name = form.elements.name.value.trim();
     const email = form.elements.email.value.trim();
+    const phone = form.elements.phone.value.trim();
+    const description = form.elements.description.value.trim();
     form.elements.name.setCustomValidity(name ? '' : 'Enter your name.');
+    form.elements.phone.setCustomValidity(validPhone(phone) ? '' : 'Enter a phone number, including your country code if outside the U.S.');
+    form.elements.description.setCustomValidity(validDescription(description) ? '' : 'Enter a short non-confidential project description of up to 500 characters.');
     if (!form.reportValidity()) return;
     const start = uncertain ? attempt.start : chosenTime;
     if (!uncertain && (!isBookableStart(start, now()) || reserved.has(start))) {
+      showStage(false);
       formStatus.textContent = 'That time is no longer available. Choose another time.';
       await loadMonth();
       return;
     }
-    const humanTime = dayName(alaskaDate(Date.parse(start))) + ' at ' + displayTime.format(new Date(start)) + ' Alaska Standard Time';
-    if (!attempt || attempt.name !== name || attempt.email !== email || attempt.start !== start) {
-      attempt = { name, email, start, requestId: crypto.randomUUID() };
+    const humanTime = startLabel(start);
+    if (!attempt || attempt.name !== name || attempt.email !== email ||
+        attempt.phone !== phone || attempt.description !== description || attempt.start !== start) {
+      attempt = { name, email, phone, description, start, requestId: crypto.randomUUID() };
     }
     sending = true;
     formStatus.textContent = 'Reserving your time…';
@@ -310,19 +349,23 @@ function setupCalendar(form) {
         attempt = null;
         uncertain = false;
         form.reset();
-        form.elements.name.disabled = form.elements.email.disabled = true;
+        for (const field of contactInputs) field.disabled = true;
+        contactFields.hidden = true;
+        scheduleFields.hidden = true;
+        selectedCall.textContent = '';
         status.textContent = '';
         formStatus.textContent = 'We’ve reserved ' + humanTime + ' for your discovery call. Saber Tech will follow up by email with confirmation and call details.';
       } else if (response.status === 409) {
         clearAttempt();
         chosenTime = '';
+        showStage(false);
         formStatus.textContent = 'That time is no longer available. Choose another time for your call.';
         await loadMonth();
       } else if (response.status === 429) {
         formStatus.textContent = 'There have been too many requests. Please wait a moment and try again.';
       } else if (response.status === 400 || response.status === 422) {
         uncertain = false;
-        formStatus.textContent = 'Please check your name, email address, and selected time, then try again.';
+        formStatus.textContent = 'Please check your contact details, project description, and selected time, then try again.';
       } else throw new Error('Unknown booking result');
     } catch {
       // Re-send the same in-memory request ID to recover a lost response, even if
@@ -335,8 +378,10 @@ function setupCalendar(form) {
       drawDays();
     }
   });
+  showStage(false, false);
   loadMonth(true);
 }
 
 const form = document.querySelector('#discovery-form');
-if (form) setupCalendar(form);
+if (form && !form.elements.phone) location.replace('./discovery.html');
+else if (form) setupCalendar(form);

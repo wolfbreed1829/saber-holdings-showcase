@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+  <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./gallery.css">
+  <link rel="stylesheet" href="./apply.css">
+<title>Discovery call | Saber Holdings</title>
+<script type="module" src="./discovery-form.mjs"></script>
+</head>
+<body class="partnership">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="apply-nav">
+    <a class="back" href="./holdings.html">
+      <span class="monogram" aria-hidden="true"><i>S</i>H</span>
+      <span>Back to gallery</span>
+    </a>
+    <nav class="section-nav desktop-pages" aria-label="Founder pages">
+<a href="./apply.html">Overview</a>
+<a href="./why-saber-tech.html">Why Saber Tech</a>
+<a href="./equity-stake.html">Our stake</a>
+<a href="./company-leadership.html">You lead</a>
+<a href="./investment-portfolio.html">Portfolio</a>
+<a href="./discovery.html" aria-current="page">Discovery call</a>
+    </nav>
+    <details class="mobile-pages">
+      <summary>Pages</summary>
+      <nav aria-label="Founder pages">
+<a href="./apply.html">Overview</a>
+<a href="./why-saber-tech.html">Why Saber Tech</a>
+<a href="./equity-stake.html">Our stake</a>
+<a href="./company-leadership.html">You lead</a>
+<a href="./investment-portfolio.html">Portfolio</a>
+<a href="./discovery.html" aria-current="page">Discovery call</a>
+      </nav>
+    </details>
+    <a class="admin-suite" href="https://saber-holdings-discovery.azurewebsites.net/admin/">Admin suite</a>
+  </header>
+  <main id="main">
+<section class="discovery" id="discovery" aria-labelledby="discovery-title">
+  <div class="discovery-intro">
+    <h1 id="discovery-title">Start a <em>discussion</em> today</h1>
+    <p><strong>Tell us what you want to build, who it would serve, and what’s standing in your way.</strong> Let’s talk about what it would take to put your idea in the hands of your first customer.</p>
+    <p class="call-hours">Discovery calls last 30 minutes and are available seven days a week, excluding U.S. federal and Alaska state holidays, from 7 a.m. to 7 p.m. Alaska Standard Time (UTC−9).</p>
+  </div>
+  <form class="discovery-form" id="discovery-form" method="post" data-api-base="https://saber-holdings-discovery.azurewebsites.net/api/discovery">
+    <fieldset class="schedule-fields">
+      <legend tabindex="-1">Choose a discovery call</legend>
+      <div class="calendar-header">
+        <button data-calendar-prev type="button">Previous month</button>
+        <h3 data-calendar-month aria-live="polite"></h3>
+        <button data-calendar-next type="button">Next month</button>
+      </div>
+      <div class="calendar-grid" data-calendar-days></div>
+      <label for="founder-time" data-slot-heading>Call time</label>
+      <div class="select-wrap"><select id="founder-time" data-calendar-slots disabled><option value="">Select a date first</option></select></div>
+      <p data-calendar-status role="status"></p>
+      <button data-calendar-retry type="button" hidden>Retry calendar</button>
+      <button type="button" class="primary-cta stage-next" data-stage-next disabled>Continue to your details</button>
+    </fieldset>
+    <fieldset class="contact-fields" hidden>
+      <legend tabindex="-1">Your details</legend>
+      <div class="selected-call"><p data-selected-call></p><button type="button" data-stage-back>Change time</button></div>
+      <label for="founder-name">Name</label>
+      <input id="founder-name" name="name" autocomplete="name" required maxlength="100">
+      <label for="founder-email">Email</label>
+      <input id="founder-email" name="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="founder-phone">Phone number</label>
+      <input id="founder-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40">
+      <label for="founder-description">Short project description</label>
+      <p class="field-hint" id="description-hint">In 500 characters or fewer, describe the problem you want to solve. Please share only non-confidential information.</p>
+      <textarea id="founder-description" name="description" rows="3" required maxlength="500" aria-describedby="description-hint"></textarea>
+      <p class="disclosure">Please share only non-confidential information on the discovery call. After the call, we’ll discuss the NDA. Share confidential business information only after both parties sign.</p>
+      <button type="submit" disabled>Request discovery call</button>
+    </fieldset>
+    <p data-form-status role="status"></p>
+    <noscript><p>Enable JavaScript to see available times and book a discovery call.</p></noscript>
+  </form>
+</section>
+  </main>
+</body>
+</html>

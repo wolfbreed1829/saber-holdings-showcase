@@ -1,104 +1,62 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0b0b">
-    <meta name="description" content="Explore a software-for-equity partnership with Saber Tech Inc. and schedule a discovery call about the business you want to build.">
-    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
-    <title>Apply with us | Saber Holdings</title>
-    <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./gallery.css">
-    <link rel="stylesheet" href="./apply.css">
-    <script type="module" src="./discovery-form.mjs"></script>
-  </head>
-  <body class="partnership">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="apply-nav">
-      <a class="back" href="./holdings.html">
-        <span class="monogram" aria-hidden="true"><i>S</i>H</span>
-        <span>Back to gallery</span>
-      </a>
-      <nav class="section-nav" aria-label="On this page">
-        <a href="#partnership">Overview</a>
-        <a href="#portfolio">Portfolio</a>
-        <a href="#discovery">Discovery call</a>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+  <link rel="preload" href="./assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./gallery.css">
+  <link rel="stylesheet" href="./apply.css">
+<title>Apply with us | Saber Holdings</title>
+<meta name="description" content="Explore a software-for-equity partnership with Saber Tech Inc. and request a discovery call.">
+<script>
+  const formerSections = {
+    '#why-saber': 'why-saber-tech', '#stake': 'equity-stake', '#lead': 'company-leadership',
+    '#portfolio': 'investment-portfolio', '#discovery': 'discovery'
+  };
+  if (Object.hasOwn(formerSections, location.hash)) location.replace('./' + formerSections[location.hash] + '.html');
+</script>
+</head>
+<body class="partnership">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="apply-nav">
+    <a class="back" href="./holdings.html">
+      <span class="monogram" aria-hidden="true"><i>S</i>H</span>
+      <span>Back to gallery</span>
+    </a>
+    <nav class="section-nav desktop-pages" aria-label="Founder pages">
+<a href="./apply.html" aria-current="page">Overview</a>
+<a href="./why-saber-tech.html">Why Saber Tech</a>
+<a href="./equity-stake.html">Our stake</a>
+<a href="./company-leadership.html">You lead</a>
+<a href="./investment-portfolio.html">Portfolio</a>
+<a href="./discovery.html">Discovery call</a>
+    </nav>
+    <details class="mobile-pages">
+      <summary>Pages</summary>
+      <nav aria-label="Founder pages">
+<a href="./apply.html" aria-current="page">Overview</a>
+<a href="./why-saber-tech.html">Why Saber Tech</a>
+<a href="./equity-stake.html">Our stake</a>
+<a href="./company-leadership.html">You lead</a>
+<a href="./investment-portfolio.html">Portfolio</a>
+<a href="./discovery.html">Discovery call</a>
       </nav>
-    </header>
-    <main id="main">
-      <section class="apply-hero" id="partnership" aria-labelledby="founder-title">
-        <div class="hero-copy">
-          <h1 id="founder-title">Build the business you know <em>should exist</em></h1>
-          <p>Maybe you’ve spent years working in an industry and keep running into a problem you know how to solve. You can picture the product. You know who would use it. What’s kept you from starting is the cost of building the software it would take to serve that first customer.</p>
-          <a class="primary-cta" href="#discovery">Explore a vested partnership</a>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <img src="./assets/holding-sculpture.webp" alt="" width="1536" height="1024">
-        </div>
-      </section>
-      <section class="partnership-story" id="why-saber" aria-labelledby="why-title">
-        <div class="section-heading"><h2 id="why-title">Why Saber Tech</h2></div>
-        <div class="story-copy">
-          <p><strong>Saber Tech Inc. provides 100% of your startup’s software needs in exchange for an equity stake based on the development your business requires.</strong> You bring the vision, the industry knowledge, and the direction. We bring the engineers and build the software, from the product your customers use to the systems your team relies on for scheduling, billing, and daily operations.</p>
-        </div>
-      </section>
-      <section class="terms" aria-label="Partnership terms">
-        <article id="stake">
-          <h2>How we determine our stake</h2>
-          <p>We start by mapping out what your customers and your team need the software to do. Together, we agree on what Saber Tech will deliver and an ownership percentage that reflects the size and complexity of that work. You know what you’re receiving and what equity you’re exchanging before development begins.</p>
-          <p>That gives you room to put your startup capital toward hiring your first employee, reaching customers, or opening your doors. And because we hold a stake in the company, we have a vested interest in how well the software serves you long after your first sale.</p>
-        </article>
-        <article id="lead">
-          <h2>You lead the company</h2>
-          <p>You set the priorities, hire your team, and run the business. Saber Tech takes an active role in software development and a quiet, passive role in management. We step into management discussions only when your leadership team faces a critical decision it cannot resolve internally.</p>
-        </article>
-      </section>
-      <section class="portfolio" id="portfolio" aria-labelledby="portfolio-title">
-        <div class="section-heading"><h2 id="portfolio-title">Investment portfolio</h2></div>
-        <div class="portfolio-copy">
-          <h3>How a holding company works</h3>
-          <p>A holding company owns stakes in other businesses. Those companies can share expertise while their own leadership teams direct day-to-day operations.</p>
-          <p>Aetheris Inc. is part of the Saber Holdings portfolio. Its flagship platform, Nexus Education, is designed to help educators tailor instruction to individual students.</p>
-          <a class="portfolio-entry" href="./portfolio/aetheris/index.html">
-            <span class="name">Aetheris Inc.</span>
-            <span class="focus">Education technology</span>
-          </a>
-        </div>
-      </section>
-      <section class="discovery" id="discovery" aria-labelledby="discovery-title">
-        <div class="discovery-intro">
-          <h2 id="discovery-title">Start a discussion today</h2>
-          <p><strong>Tell us what you want to build, who it would serve, and what’s standing in your way.</strong> Let’s talk about what it would take to put your idea in the hands of your first customer.</p>
-          <p class="call-hours">Discovery calls last 30 minutes and are available seven days a week, excluding U.S. federal and Alaska state holidays, from 7 a.m. to 7 p.m. Alaska Standard Time (UTC−9).</p>
-          <p class="disclosure">Please share only non-confidential information on the discovery call. After the call, we’ll discuss the NDA. Share confidential business information only after both parties sign.</p>
-        </div>
-        <form class="discovery-form" id="discovery-form" method="post" data-api-base="https://saber-holdings-discovery.azurewebsites.net/api/discovery">
-          <fieldset class="schedule-fields">
-            <legend>Choose a discovery call</legend>
-            <div class="calendar-header">
-              <button data-calendar-prev type="button">Previous month</button>
-              <h3 data-calendar-month aria-live="polite"></h3>
-              <button data-calendar-next type="button">Next month</button>
-            </div>
-            <div class="calendar-grid" data-calendar-days></div>
-            <h3 data-slot-heading>Available times</h3>
-            <div class="slot-grid" data-calendar-slots></div>
-            <p data-calendar-status role="status"></p>
-            <button data-calendar-retry type="button" hidden>Retry calendar</button>
-          </fieldset>
-          <fieldset class="contact-fields">
-            <legend>Your details</legend>
-            <label for="founder-name">Name</label>
-            <input id="founder-name" name="name" autocomplete="name" required maxlength="100">
-            <label for="founder-email">Email</label>
-            <input id="founder-email" name="email" type="email" autocomplete="email" required maxlength="254">
-            <button type="submit" disabled>Request discovery call</button>
-          </fieldset>
-          <p data-form-status role="status"></p>
-          <noscript><p>Enable JavaScript to see available times and book a discovery call.</p></noscript>
-        </form>
-      </section>
-    </main>
-    <footer class="apply-footer"><a href="https://saber-holdings-discovery.azurewebsites.net/admin/">Staff sign-in</a></footer>
-  </body>
+    </details>
+    <a class="admin-suite" href="https://saber-holdings-discovery.azurewebsites.net/admin/">Admin suite</a>
+  </header>
+  <main id="main">
+<section class="apply-hero" id="partnership" aria-labelledby="founder-title">
+  <div class="hero-copy">
+    <h1 id="founder-title">Build the business you know <em>should exist</em></h1>
+    <p>Maybe you’ve spent years working in an industry and keep running into a problem you know how to solve. You can picture the product. You know who would use it. What’s kept you from starting is the cost of building the software it would take to serve that first customer.</p>
+    <a class="primary-cta" href="./why-saber-tech.html">Explore a vested partnership</a>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <img src="./assets/holding-sculpture.webp" alt="" width="1536" height="1024">
+  </div>
+</section>
+  </main>
+</body>
 </html>

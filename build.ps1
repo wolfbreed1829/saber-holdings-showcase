@@ -6,7 +6,7 @@ $codebase = Join-Path $cache 'codebase'
 $baseReady = Join-Path $cache 'base-installed'
 $dist = Join-Path $PSScriptRoot 'dist'
 $buildId = [Guid]::NewGuid()
-$pages = @('index', 'holdings', 'directory', 'apply')
+$pages = @('index', 'holdings', 'directory', 'apply', 'why-saber-tech', 'equity-stake', 'company-leadership', 'investment-portfolio', 'discovery')
 $stages = @($pages | ForEach-Object { Join-Path $dist "$_-$buildId.tmp" })
 
 $windowsConsole = $env:OS -eq 'Windows_NT'

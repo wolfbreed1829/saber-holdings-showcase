@@ -50,6 +50,12 @@ a:focus-visible { outline: 2px solid #ebcca0; outline-offset: 7px; }
   justify-content: space-between;
   gap: 1rem;
 }
+.gallery-links { display: flex; align-items: center; gap: clamp(.65rem, 2vw, 1.35rem); }
+.gallery-staff { display: inline-flex; align-items: center; min-height: 44px; color: #c7bcac; font-size: .92rem; text-underline-offset: .3em; }
+@media (max-width: 24rem) {
+  .gallery-nav { flex-wrap: wrap; gap: .3rem 1rem; }
+  .gallery-links { margin-left: auto; }
+}
 .gallery-apply {
   display: inline-flex;
   align-items: center;

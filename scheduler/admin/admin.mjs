@@ -1,3 +1,5 @@
+import { dialablePhone } from './discovery-contact.mjs';
+
 const byId = (id) => document.getElementById(id);
 const alaskaTime = { timeZone: 'Etc/GMT+9' };
 const dayFormat = new Intl.DateTimeFormat('en-US', { ...alaskaTime, weekday: 'short', month: 'short', day: 'numeric' });
@@ -108,12 +110,30 @@ function requestRow(item) {
   time.append(element('strong', dayFormat.format(date)), element('span', hourFormat.format(date), 'time'));
   const person = element('div', '', 'person');
   person.append(element('strong', item.name), contactLine(item));
+  if (item.phone) {
+    const line = element('div', '', 'contact-line');
+    const dial = dialablePhone(item.phone);
+    const number = element(dial ? 'a' : 'span', item.phone);
+    if (dial) {
+      number.href = 'tel:' + dial;
+      number.setAttribute('aria-label', 'Call ' + item.name + ' at ' + item.phone);
+    }
+    line.append(element('span', 'Phone', 'contact-label'), number);
+    person.append(line);
+  }
   const actions = element('div', '', 'actions');
   actions.setAttribute('role', 'group');
   actions.setAttribute('aria-label', 'Actions for ' + item.name);
   if (item.status === 'requested') actions.append(action('Confirm', item.id));
   if (item.status !== 'cancelled') actions.append(action('Cancel', item.id, true));
   row.append(time, person, element('span', statusLabels.get(item.status), 'status ' + item.status), actions);
+  if (item.description) {
+    const details = element('div', '', 'request-description');
+    details.append(element('strong', 'Founder’s description'), element('p', item.description));
+    row.append(details);
+  } else if (!item.phone) {
+    row.append(element('p', 'Phone and description were not collected on this earlier request.', 'request-description legacy'));
+  }
   return row;
 }
 

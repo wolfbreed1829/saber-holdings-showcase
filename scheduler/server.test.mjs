@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rmdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { dialablePhone } from '../dist/discovery-contact.mjs';
 import { isBookableStart, scheduleHoliday, slotsForDate } from '../dist/discovery-schedule.mjs';
 import { createScheduler } from './server.mjs';
 
@@ -13,7 +15,10 @@ const adminOrigin = 'https://staff.example.test';
 const staff = { Authorization: 'test-staff' };
 
 function inquiry(start = saturday) {
-  return { requestId: randomUUID(), start, name: 'Test Founder', email: 'founder@example.invalid' };
+  return {
+    requestId: randomUUID(), start, name: 'Test Founder', email: 'founder@example.invalid',
+    phone: '+1 (907) 555-0100 ext. 84', description: 'Scheduling software for a neighborhood repair service.'
+  };
 }
 
 async function fixture(options = {}) {
@@ -33,7 +38,7 @@ async function fixture(options = {}) {
       headers: body ? { 'Content-Type': 'application/json', ...headers } : headers,
       body: body ? JSON.stringify(body) : undefined
     });
-    return { status: response.status, body: await response.json(), headers: response.headers };
+    return { status: response.status, body: response.status === 204 ? null : await response.json(), headers: response.headers };
   }
   return {
     request,
@@ -71,6 +76,8 @@ test('an exact retry succeeds after a lost response, while changed details confl
   time = Date.parse(saturday) + 60000;
   assert.equal((await app.book(original)).status, 201);
   assert.equal((await app.book({ ...original, name: 'Another Founder' })).status, 409);
+  assert.equal((await app.book({ ...original, phone: '+81 3 5555 1234' })).status, 409);
+  assert.equal((await app.book({ ...original, description: 'A different project.' })).status, 409);
   assert.equal((await app.list()).body.requests.length, 1);
 });
 
@@ -121,6 +128,85 @@ test('bookings survive closing and reopening the same database', async () => {
     assert.equal((await app.book(original)).status, 201);
     assert.equal((await app.list()).body.requests[0].email, original.email);
   } finally {
+    await app?.close();
+    await unlink(databasePath);
+    await rmdir(dir);
+  }
+});
+
+test('new bookings require both contact fields and expose them only to authenticated staff', async t => {
+  const app = await fixture();
+  t.after(app.close);
+  const original = inquiry();
+  for (const fields of [
+    { phone: undefined, description: undefined }, { phone: undefined }, { description: undefined },
+    { phone: null }, { phone: '123'.repeat(14) }, { phone: 'Call me tomorrow' }, { phone: '12345;pause' },
+    { description: '   ' }, { description: 'a'.repeat(501) }, { description: ['wrong type'] }
+  ]) assert.equal((await app.book({ ...original, ...fields })).status, 422);
+
+  assert.equal(dialablePhone(original.phone), '+19075550100;ext=84');
+  assert.equal(dialablePhone('+44 (0)20 7946 0123'), '+442079460123');
+  assert.equal(dialablePhone('12345;pause'), null);
+  const multiline = 'First line with <plain text>.\nSecond line.';
+  const body = { ...original, description: '  ' + multiline + '  ' };
+  const origin = 'https://holding.sabertechusa.com';
+  const route = '/api/discovery/requests';
+  const preflight = await app.request(route, { method: 'OPTIONS', headers: { Origin: origin } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), origin);
+  const accepted = await app.request(route, { method: 'POST', headers: { Origin: origin }, body });
+  assert.equal(accepted.status, 201);
+  assert.deepEqual(accepted.body, { accepted: true });
+  assert.deepEqual((await app.available()).body, { reserved: [saturday], now: new Date(clock).toISOString() });
+  assert.equal((await app.request('/api/admin/requests?month=2026-05', { headers: { Origin: origin } })).status, 401);
+  const rows = (await app.list()).body.requests;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].phone, original.phone);
+  assert.equal(rows[0].description, multiline);
+  const confirmation = await app.change(original.requestId, 'confirmed');
+  assert.equal(confirmation.body.request.phone, original.phone);
+  assert.equal(confirmation.body.request.description, multiline);
+});
+
+test('opening the old schema preserves rows, reservations, admin management and exact legacy retries', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'saber-schedule-migration-'));
+  const databasePath = join(dir, 'requests.sqlite');
+  const legacy = { requestId: randomUUID(), start: saturday, name: 'Earlier Founder', email: 'earlier@example.invalid' };
+  const old = new DatabaseSync(databasePath);
+  let app;
+  try {
+    old.exec(`
+      CREATE TABLE requests (
+        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, start TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('requested','confirmed','cancelled')), createdAt TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX held_slots ON requests(start) WHERE status <> 'cancelled';
+    `);
+    old.prepare('INSERT INTO requests VALUES (?,?,?,?,?,?)').run(legacy.requestId, legacy.name, legacy.email,
+      legacy.start, 'requested', new Date(clock).toISOString());
+    old.close();
+    app = await fixture({ databasePath });
+    const existing = (await app.list()).body.requests[0];
+    assert.equal(existing.id, legacy.requestId);
+    assert.equal(existing.phone, null);
+    assert.equal(existing.description, null);
+    assert.equal((await app.book(legacy)).status, 201);
+    assert.equal((await app.book({ ...legacy, requestId: randomUUID() })).status, 422);
+    assert.equal((await app.book({ ...inquiry(), ...legacy })).status, 409);
+    assert.equal((await app.book(inquiry())).status, 409);
+    assert.equal((await app.change(legacy.requestId, 'confirmed')).status, 200);
+    assert.equal((await app.change(legacy.requestId, 'cancelled')).status, 200);
+    const replacement = inquiry();
+    assert.equal((await app.book(replacement)).status, 201);
+    await app.close();
+    app = await fixture({ databasePath });
+    const rows = (await app.list()).body.requests;
+    assert.equal(rows.length, 2);
+    assert.equal(rows.find(row => row.id === legacy.requestId).status, 'cancelled');
+    assert.equal(rows.find(row => row.id === replacement.requestId).phone, replacement.phone);
+    assert.deepEqual((await app.available()).body.reserved, [saturday]);
+  } finally {
+    if (old.isOpen) old.close();
     await app?.close();
     await unlink(databasePath);
     await rmdir(dir);

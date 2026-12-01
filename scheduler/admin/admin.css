@@ -80,6 +80,14 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.55rem); line-height: 1.17; }
 .time, .email { font-size: 0.94rem; }
 .contact-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; }
 .contact-line a { color: var(--gold); font-size: 0.94rem; }
+.contact-label { color: var(--muted); font-size: 0.94rem; }
+.request-description {
+  grid-column: 2 / -1;
+  max-width: 78ch;
+  overflow-wrap: anywhere;
+}
+.request-description strong, .request-description.legacy { color: var(--muted); font-size: 0.92rem; }
+.request-description p { margin-top: 0.22rem; white-space: pre-wrap; }
 .email-note { margin-bottom: 0.8rem; color: var(--muted); font-size: 0.94rem; }
 .status { justify-self: start; color: var(--muted); }
 .status.requested { color: #dec69c; }
@@ -94,6 +102,8 @@ dialog::backdrop { background: #030505bf; }
   .person { grid-column: 1; grid-row: 2; }
   .status { grid-column: 2; grid-row: 1; justify-self: end; }
   .actions { grid-column: 1 / -1; justify-self: start; }
+  .request-description { grid-column: 1 / -1; grid-row: 3; }
+  .request .actions { grid-row: 4; }
 }
 @media (max-width: 27rem) {
   .topbar { align-items: flex-start; }

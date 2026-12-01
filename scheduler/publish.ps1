@@ -4,6 +4,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $archive = Join-Path ([System.IO.Path]::GetTempPath()) ('saber-discovery-' + [Guid]::NewGuid() + '.zip')
 $entries = @(
     'dist/discovery-schedule.mjs',
+    'dist/discovery-contact.mjs',
     'scheduler/server.mjs',
     'scheduler/admin/index.html',
     'scheduler/admin/admin.css',

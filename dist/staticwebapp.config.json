@@ -1,0 +1,7 @@
+{
+  "mimeTypes": {
+    ".mjs": "text/javascript",
+    ".webp": "image/webp",
+    ".woff2": "font/woff2"
+  }
+}
