@@ -1,0 +1,25 @@
+# Package the booking service independently of the static GitHub Pages site.
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$archive = Join-Path ([System.IO.Path]::GetTempPath()) ('saber-discovery-' + [Guid]::NewGuid() + '.zip')
+$entries = @(
+    'dist/discovery-schedule.mjs',
+    'scheduler/server.mjs',
+    'scheduler/admin/index.html',
+    'scheduler/admin/admin.css',
+    'scheduler/admin/admin.mjs'
+)
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+try {
+    $zip = [System.IO.Compression.ZipFile]::Open($archive, 'Create')
+    try {
+        foreach ($entry in $entries) {
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $repoRoot $entry), $entry)
+        }
+    } finally { $zip.Dispose() }
+    az webapp deploy --resource-group rg-saber-holdings-discovery --name saber-holdings-discovery --type zip --src-path $archive --track-status false --only-show-errors --output none
+    if ($LASTEXITCODE -ne 0) { throw 'Azure scheduler deployment failed.' }
+} finally {
+    if ([System.IO.File]::Exists($archive)) { [System.IO.File]::Delete($archive) }
+}

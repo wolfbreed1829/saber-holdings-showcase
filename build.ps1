@@ -1,4 +1,4 @@
-# Rebuilds the entrance, gallery and directory with UCM 1.3. The first build downloads the pinned
+# Rebuilds the holding company pages with UCM 1.3. The first build downloads the pinned
 # standard library into a project-specific cache outside the source tree.
 $ErrorActionPreference = 'Stop'
 $cache = Join-Path ([IO.Path]::GetTempPath()) 'saber-holdings-ucm-1.3-base-7.20.0'
@@ -6,7 +6,7 @@ $codebase = Join-Path $cache 'codebase'
 $baseReady = Join-Path $cache 'base-installed'
 $dist = Join-Path $PSScriptRoot 'dist'
 $buildId = [Guid]::NewGuid()
-$pages = @('index', 'holdings', 'directory')
+$pages = @('index', 'holdings', 'directory', 'apply')
 $stages = @($pages | ForEach-Object { Join-Path $dist "$_-$buildId.tmp" })
 
 $windowsConsole = $env:OS -eq 'Windows_NT'
@@ -37,7 +37,7 @@ scratch/main> lib.install @unison/base/releases/7.20.0
     for ($i = $pages.Count - 1; $i -ge 0; $i--) {
         Move-Item -LiteralPath $stages[$i] -Destination (Join-Path $dist ($pages[$i] + '.html')) -Force
     }
-    Write-Output "Built index.html, holdings.html and directory.html in $dist"
+    Write-Output "Built $($pages -join ', ') pages in $dist"
 } finally {
     if ($windowsConsole) { chcp.com $previousCodePage | Out-Null }
     foreach ($staged in $stages) {

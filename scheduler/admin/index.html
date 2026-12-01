@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#101313">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Discovery requests | Saber Holdings</title>
+    <link rel="stylesheet" href="./admin.css">
+    <script type="module" src="./admin.mjs"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="monogram" aria-hidden="true"><i>S</i>H</span> Saber Holdings</div>
+      <nav aria-label="Account">
+        <a href="https://wolfbreed1829.github.io/saber-holdings-showcase/apply.html">Founder application</a>
+        <a id="logout" href="/.auth/logout?post_logout_redirect_uri=/admin/" hidden>Sign out</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Discovery requests</h1>
+      <p class="zone">All call times are shown in Alaska Standard Time (UTC−9).</p>
+      <p id="notice" class="notice" role="status" aria-live="polite">Checking access…</p>
+      <section id="access" class="access" aria-labelledby="access-title" hidden>
+        <h2 id="access-title"></h2>
+        <p id="access-message"></p>
+        <a id="login" class="button" href="/.auth/login/aad?post_login_redirect_uri=/admin/" hidden>Staff sign-in</a>
+      </section>
+      <button id="retry" type="button" hidden>Try again</button>
+      <section id="workspace" aria-label="Monthly discovery requests" hidden>
+        <div class="toolbar">
+          <h2 id="month"></h2>
+          <div class="month-nav">
+            <button id="previous" type="button">Previous month</button>
+            <button id="next" type="button">Next month</button>
+            <button id="refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <dl class="summary">
+          <div><dt>Requested</dt><dd id="requested-count">—</dd></div>
+          <div><dt>Confirmed</dt><dd id="confirmed-count">—</dd></div>
+        </dl>
+        <h3 id="list-title" tabindex="-1">Scheduled calls</h3>
+        <p class="email-note">Changing a status updates this list. Use “Email applicant” to send the confirmation and call details yourself.</p>
+        <p id="empty" hidden>No discovery calls for this month.</p>
+        <ul id="requests" aria-labelledby="list-title"></ul>
+      </section>
+      <noscript><p>Enable JavaScript to manage discovery requests.</p></noscript>
+    </main>
+    <dialog id="cancel-dialog" aria-labelledby="cancel-title" aria-describedby="cancel-detail">
+      <h2 id="cancel-title">Cancel this request?</h2>
+      <p id="cancel-detail"></p>
+      <div class="dialog-actions">
+        <button id="keep" type="button" autofocus>Keep request</button>
+        <button id="release" type="button" class="destructive">Cancel and release slot</button>
+      </div>
+    </dialog>
+  </body>
+</html>

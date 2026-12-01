@@ -43,7 +43,30 @@ a:focus-visible { outline: 2px solid #ebcca0; outline-offset: 7px; }
   background: radial-gradient(ellipse at 65% 45%, #191613 0, #100f0e 42%, #0b0b0b 77%);
 }
 
-.gallery-nav { grid-row: 1; justify-self: start; }
+.gallery-nav {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.gallery-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid #7c6d59;
+  border-radius: 2px;
+  color: #e6d9c4;
+  font-size: 0.94rem;
+  text-decoration: none;
+}
+.gallery-apply:is(:hover, :focus-visible) {
+  border-color: #cfb895;
+  background: #27221d;
+  color: #fff5e7;
+}
 .back {
   display: inline-flex;
   align-items: center;
