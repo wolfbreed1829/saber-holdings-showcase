@@ -52,19 +52,26 @@ async function readJson(request) {
   return value;
 }
 
+function entraId(value) {
+  const id = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? id : null;
+}
+
 // Easy Auth injects these claims after authenticating with Microsoft Entra.
 // Local instances have no trusted identity provider.
-export function azureAdminStatus(request) {
-  const { WEBSITE_INSTANCE_ID, WEBSITE_AUTH_ENABLED, SCHEDULER_ADMIN_OID, SCHEDULER_TENANT } = process.env;
-  if (!WEBSITE_INSTANCE_ID || !/^(true|1)$/i.test(WEBSITE_AUTH_ENABLED ?? '') || !SCHEDULER_ADMIN_OID || !SCHEDULER_TENANT) return 401;
+export function azureAdminStatus(request, env = process.env) {
+  const { WEBSITE_INSTANCE_ID, WEBSITE_AUTH_ENABLED, SCHEDULER_ADMIN_OID, SCHEDULER_ADMIN_OIDS, SCHEDULER_TENANT } = env;
+  const tenantId = entraId(SCHEDULER_TENANT);
+  const admins = [SCHEDULER_ADMIN_OID, ...(SCHEDULER_ADMIN_OIDS ?? '').split(',')].map(entraId).filter(Boolean);
+  if (!WEBSITE_INSTANCE_ID || !/^(true|1)$/i.test(WEBSITE_AUTH_ENABLED ?? '') || !tenantId || !admins.length) return 401;
   const encoded = request.headers['x-ms-client-principal'];
   if (!encoded) return 401;
   try {
     const { auth_typ, claims } = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
     const claim = (...names) => claims.find(c => names.includes(c.typ))?.val;
-    const owner = claim('oid', 'http://schemas.microsoft.com/identity/claims/objectidentifier');
-    const tenant = claim('tid', 'http://schemas.microsoft.com/identity/claims/tenantid');
-    return auth_typ === 'aad' && tenant === SCHEDULER_TENANT && owner === SCHEDULER_ADMIN_OID ? 200 : 403;
+    const user = entraId(claim('oid', 'http://schemas.microsoft.com/identity/claims/objectidentifier'));
+    const tenant = entraId(claim('tid', 'http://schemas.microsoft.com/identity/claims/tenantid'));
+    return auth_typ === 'aad' && tenant === tenantId && admins.includes(user) ? 200 : 403;
   } catch { return 403; }
 }
 

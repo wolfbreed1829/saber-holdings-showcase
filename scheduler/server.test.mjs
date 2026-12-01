@@ -7,12 +7,40 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { dialablePhone } from '../dist/discovery-contact.mjs';
 import { isBookableStart, scheduleHoliday, slotsForDate } from '../dist/discovery-schedule.mjs';
-import { createScheduler } from './server.mjs';
+import { azureAdminStatus, createScheduler } from './server.mjs';
 
 const clock = Date.parse('2026-05-01T15:25:00.000Z');
 const saturday = '2026-05-02T16:00:00.000Z'; // 7 a.m. fixed UTC−9
 const adminOrigin = 'https://staff.example.test';
 const staff = { Authorization: 'test-staff' };
+
+test('staff access honors the single owner and exact additional Entra OIDs in the configured tenant', () => {
+  const owner = randomUUID(), additional = randomUUID(), tenant = randomUUID();
+  const settings = { WEBSITE_INSTANCE_ID: 'local-test', WEBSITE_AUTH_ENABLED: 'True',
+    SCHEDULER_ADMIN_OID: owner, SCHEDULER_TENANT: tenant };
+  function principal(user, tid = tenant, provider = 'aad') {
+    const identity = { auth_typ: provider, claims: [{ typ: 'oid', val: user }, { typ: 'tid', val: tid }] };
+    return { headers: { 'x-ms-client-principal': Buffer.from(JSON.stringify(identity)).toString('base64') } };
+  }
+  assert.equal(azureAdminStatus(principal(owner), settings), 200);
+  assert.equal(azureAdminStatus(principal(additional), settings), 403);
+  const multiple = { ...settings, SCHEDULER_ADMIN_OIDS: ' , ' + additional.toUpperCase() + ', invalid, , ' };
+  assert.equal(azureAdminStatus(principal(owner.toUpperCase()), multiple), 200);
+  assert.equal(azureAdminStatus(principal(additional, tenant.toUpperCase()), multiple), 200);
+  assert.equal(azureAdminStatus(principal(additional, randomUUID()), multiple), 403);
+  assert.equal(azureAdminStatus(principal(randomUUID()), multiple), 403);
+  assert.equal(azureAdminStatus(principal(additional.slice(0, 12)), multiple), 403);
+  assert.equal(azureAdminStatus(principal('invalid'), multiple), 403);
+  assert.equal(azureAdminStatus(principal('', tenant), multiple), 403);
+  assert.equal(azureAdminStatus(principal(owner, tenant, 'other'), multiple), 403);
+  assert.equal(azureAdminStatus({ headers: {} }, multiple), 401);
+  for (const missing of [
+    { WEBSITE_INSTANCE_ID: '' }, { WEBSITE_AUTH_ENABLED: 'false' }, { SCHEDULER_TENANT: ' ' },
+    { SCHEDULER_ADMIN_OID: undefined, SCHEDULER_ADMIN_OIDS: undefined },
+    { SCHEDULER_ADMIN_OID: ' ', SCHEDULER_ADMIN_OIDS: ' , invalid, , ' }
+  ]) assert.equal(azureAdminStatus(principal(owner), { ...multiple, ...missing }), 401);
+  assert.equal(azureAdminStatus(principal(additional), { ...multiple, SCHEDULER_ADMIN_OID: undefined }), 200);
+});
 
 function inquiry(start = saturday) {
   return {
